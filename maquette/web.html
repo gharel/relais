@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="darkreader-lock" />
+    <title>(1) Relais · Skazy Formation (maquette web)</title>
+    <link rel="icon" href="icone-b-paper-plane.svg" type="image/svg+xml" />
+    <style>
+      @font-face {
+        font-family: 'Georama';
+        font-weight: 300 900;
+        src: url('../../pro/site/assets/fonts/georama-latin.woff2') format('woff2');
+      }
+      :root {
+        --primaire: #50967c;
+        --primaire-fonce: #3d7a62;
+        --primaire-pale: #e8f5f0;
+        --primaire-texte: #3f7662;
+        --rose-a: #ff7eb6;
+        --rose-b: #d81b72;
+        --rose-texte: #b3125d;
+        --rose-pale: #fde8f1;
+        --alerte: #b35c00;
+        --alerte-pale: #fff3e0;
+        --fond: #f8f9fa;
+        --surface: #ffffff;
+        --surface-2: #f1f3f5;
+        --bord: #dee2e6;
+        --texte: #4a4a4a;
+        --texte-fort: #2e2e2e;
+        --texte-doux: #5c646c;
+        --code: #f1f3f5;
+        --ombre: 0 4px 14px rgb(0 0 0 / 0.08);
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --rose-texte: #ff8fc2;
+        --rose-pale: #4a1d33;
+        --primaire-pale: #1d3a30;
+        --primaire-texte: #8fd1b5;
+        --alerte: #ffb35c;
+        --alerte-pale: #3d2a12;
+        --fond: #1a1a1a;
+        --surface: #262626;
+        --surface-2: #303030;
+        --bord: #3d3d3d;
+        --texte: #dee2e6;
+        --texte-fort: #f8f9fa;
+        --texte-doux: #c3c9cf;
+        --code: #1e1e1e;
+        --ombre: 0 4px 14px rgb(0 0 0 / 0.4);
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Georama, system-ui, sans-serif;
+        background: var(--fond);
+        color: var(--texte);
+        line-height: 1.5;
+      }
+      button {
+        font: inherit;
+      }
+      .demo {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 24px;
+        background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--fond) 10px 20px);
+        border-bottom: 1px dashed var(--bord);
+        font-size: 14px;
+      }
+      .demo b {
+        margin-right: 6px;
+        color: var(--texte-fort);
+      }
+      .demo button {
+        border: 1px solid var(--bord);
+        background: var(--surface);
+        color: var(--texte-fort);
+        border-radius: 18px;
+        padding: 5px 12px;
+        cursor: pointer;
+      }
+
+      .bandeau {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--surface);
+        border-bottom: 1px solid var(--bord);
+      }
+      .bandeau__interieur {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 24px;
+      }
+      .bandeau__nom {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        color: var(--texte-fort);
+      }
+      .bandeau__nom img {
+        width: 28px;
+      }
+      .bandeau__droite {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .filet {
+        width: 1px;
+        height: 24px;
+        background: var(--bord);
+      }
+      .logo {
+        height: 28px;
+        display: block;
+      }
+      .logo--sombre,
+      [data-theme='dark'] .logo--clair {
+        display: none;
+      }
+      [data-theme='dark'] .logo--sombre {
+        display: block;
+      }
+      .bouton-icone {
+        border: 1px solid var(--bord);
+        background: var(--surface);
+        color: var(--texte-fort);
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        cursor: pointer;
+      }
+
+      .etat {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--primaire-texte);
+      }
+      .etat::before {
+        content: '';
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--primaire);
+        box-shadow: 0 0 0 3px var(--primaire-pale);
+      }
+      .etat.coupe {
+        color: var(--alerte);
+      }
+      .etat.coupe::before {
+        background: var(--alerte);
+        box-shadow: 0 0 0 3px var(--alerte-pale);
+        animation: pulse 1s infinite alternate;
+      }
+      @keyframes pulse {
+        to {
+          opacity: 0.3;
+        }
+      }
+
+      .bandeau-alerte {
+        display: none;
+        max-width: 1200px;
+        margin: 16px auto 0;
+        padding: 10px 16px;
+        border-radius: 12px;
+        background: var(--alerte-pale);
+        color: var(--alerte);
+        font-weight: 600;
+      }
+      .bandeau-alerte.visible {
+        display: block;
+      }
+
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 24px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 28px;
+        align-items: start;
+      }
+      .titre {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+      .titre h1 {
+        margin: 0;
+        font-size: 28px;
+        color: var(--texte-fort);
+      }
+      .titre span {
+        color: var(--texte-doux);
+      }
+      .flux {
+        display: grid;
+        gap: 14px;
+      }
+
+      .contenu {
+        position: relative;
+        background: var(--surface);
+        border-radius: 16px;
+        box-shadow: var(--ombre);
+        padding: 16px 18px 14px 26px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 18px;
+        align-items: center;
+      }
+      .contenu::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 6px;
+        background: linear-gradient(180deg, var(--rose-a), var(--rose-b));
+      }
+      .contenu.nouveau {
+        animation: arrivee 3s ease-out;
+      }
+      @keyframes arrivee {
+        0% {
+          background: var(--rose-pale);
+          transform: translateY(-8px);
+        }
+        15% {
+          transform: none;
+        }
+        100% {
+          background: var(--surface);
+        }
+      }
+      .contenu__haut {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .badge {
+        padding: 2px 10px;
+        border-radius: 12px;
+        background: var(--rose-pale);
+        color: var(--rose-texte);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .nouveau-badge {
+        display: none;
+        padding: 2px 10px;
+        border-radius: 12px;
+        background: var(--rose-b);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .contenu.non-vu .nouveau-badge {
+        display: inline-block;
+      }
+      .heure {
+        color: var(--texte-doux);
+        margin-left: auto;
+      }
+      .contenu__corps {
+        min-width: 0;
+        color: var(--texte-fort);
+        font-size: 17px;
+        overflow-wrap: anywhere;
+      }
+      .contenu__lien {
+        font-weight: 700;
+        color: var(--rose-texte);
+        font-size: 19px;
+      }
+      pre {
+        margin: 0;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--code);
+        font-size: 14px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .contenu__actions {
+        display: flex;
+        gap: 8px;
+        align-self: end;
+      }
+      .bouton {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 8px 18px;
+        border: 0;
+        border-radius: 22px;
+        background: var(--primaire-fonce);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .bouton--doux {
+        background: var(--surface-2);
+        color: var(--texte-fort);
+      }
+      .copie {
+        background: var(--primaire-pale);
+        color: var(--primaire-texte);
+      }
+
+      aside {
+        position: sticky;
+        top: 84px;
+        display: grid;
+        gap: 16px;
+      }
+      .panneau {
+        background: var(--surface);
+        border-radius: 16px;
+        box-shadow: var(--ombre);
+        padding: 18px;
+      }
+      .panneau h2 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        color: var(--texte-fort);
+      }
+      .panneau p {
+        margin: 0 0 8px;
+        font-size: 14px;
+      }
+      .memo {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--primaire-pale);
+        color: var(--primaire-texte);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .relais {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-size: 14px;
+      }
+      .relais li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 0;
+        border-bottom: 1px solid var(--bord);
+      }
+      .relais li:last-child {
+        border-bottom: 0;
+      }
+      .relais i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--primaire);
+        flex: none;
+      }
+      .relais li.hs i {
+        background: var(--bord);
+      }
+      .relais li.hs {
+        color: var(--texte-doux);
+      }
+      .relais small {
+        margin-left: auto;
+        color: var(--texte-doux);
+      }
+      .lien-action {
+        border: 0;
+        background: none;
+        padding: 0;
+        color: var(--texte-doux);
+        text-decoration: underline;
+        cursor: pointer;
+        font-size: 14px;
+      }
+
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        aside {
+          position: static;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo">
+      <b>Maquette, PC de l’apprenant&nbsp;:</b>
+      <button type="button" id="d-envoi">Le formateur envoie un lien</button>
+      <button type="button" id="d-code">… un extrait de code</button>
+      <button type="button" id="d-coupe">Couper le réseau 8&nbsp;s</button>
+      <button type="button" id="d-relais">Un relais tombe</button>
+      <button type="button" id="d-theme">Thème sombre</button>
+    </div>
+
+    <header class="bandeau">
+      <div class="bandeau__interieur">
+        <span class="bandeau__nom"><img src="icone-b-paper-plane.svg" alt="" />Relais</span>
+        <div class="bandeau__droite">
+          <span class="etat" id="etat">En direct</span>
+          <button class="lien-action" type="button">Changer de salle</button>
+          <span class="filet"></span>
+          <img class="logo logo--clair" src="../../pro/site/assets/img/logo-skazy-formation.svg" alt="Skazy Formation" />
+          <img class="logo logo--sombre" src="../../pro/site/assets/img/logo-skazy-formation-blanc.svg" alt="Skazy Formation" />
+        </div>
+      </div>
+    </header>
+
+    <div class="bandeau-alerte" id="alerte">
+      Connexion perdue. Relais se reconnecte tout seul&nbsp;; les contenus déjà reçus restent là.
+    </div>
+
+    <main>
+      <section>
+        <div class="titre">
+          <h1>Salle 4821</h1>
+          <span id="compte"></span>
+        </div>
+        <div class="flux" id="flux"></div>
+      </section>
+
+      <aside>
+        <div class="panneau">
+          <h2>Pour toute la journée</h2>
+          <div class="memo">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style="flex:none;margin-top:3px"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Salle mémorisée jusqu’à minuit&nbsp;: rouvrez <b>gharel.github.io/relais</b>, sans code.</span>
+          </div>
+          <p style="margin-top: 10px">
+            Laissez cet onglet ouvert&nbsp;: tout ce que le formateur envoie arrive ici, même après une mise en veille.
+          </p>
+        </div>
+        <div class="panneau">
+          <h2>Relais réseau</h2>
+          <p id="relais-resume">7 relais joignables sur 7</p>
+          <ul class="relais" id="relais">
+            <li><i></i>EMQX<small>MQTT</small></li>
+            <li><i></i>HiveMQ<small>MQTT</small></li>
+            <li><i></i>shiftr.io<small>MQTT · 443</small></li>
+            <li><i></i>Mosquitto<small>MQTT</small></li>
+            <li><i></i>TBMQ<small>MQTT · 443</small></li>
+            <li><i></i>ConnectMQ<small>MQTT</small></li>
+            <li><i></i>ntfy.sh<small>web · 443</small></li>
+          </ul>
+          <p style="margin: 10px 0 0; font-size: 13px; color: var(--texte-doux)">
+            Un seul relais joignable suffit. Ceux du port 443 passent les pare-feu des centres.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      const flux = document.getElementById('flux');
+      let total = 0;
+      let nonVus = 0;
+      const echapper = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      const deviner = (t) =>
+        /^https?:\/\/\S+$/.test(t) ? 'lien' : t.includes('\n') || /[{};<>=]/.test(t) ? 'code' : 'texte';
+
+      function titre() {
+        document.title = (nonVus ? `(${nonVus}) ` : '') + 'Relais · Skazy Formation (maquette web)';
+        document.getElementById('compte').textContent = `${total} contenu${total > 1 ? 's' : ''}`;
+      }
+      function ajouter(texte, heure, nouveau) {
+        const type = deviner(texte);
+        const nom = { lien: 'Lien', code: 'Code', texte: 'Texte' }[type];
+        const corps =
+          type === 'lien'
+            ? `<span class="contenu__lien">${echapper(texte)}</span>`
+            : type === 'code'
+              ? `<pre>${echapper(texte)}</pre>`
+              : echapper(texte);
+        const art = document.createElement('article');
+        art.className = 'contenu' + (nouveau ? ' nouveau non-vu' : '');
+        art.innerHTML =
+          `<div class="contenu__haut"><span class="badge">${nom}</span><span class="nouveau-badge">Nouveau</span><span class="heure">${heure}</span></div>` +
+          `<div class="contenu__corps">${corps}</div>` +
+          `<div class="contenu__actions">${type === 'lien' ? '<button class="bouton" type="button">Ouvrir</button>' : ''}<button class="bouton bouton--doux" type="button" data-copier>Copier</button></div>`;
+        art.querySelector('[data-copier]').onclick = (e) => {
+          e.target.textContent = 'Copié';
+          e.target.classList.add('copie');
+          setTimeout(() => {
+            e.target.textContent = 'Copier';
+            e.target.classList.remove('copie');
+          }, 1500);
+        };
+        art.addEventListener('pointerenter', () => {
+          if (art.classList.contains('non-vu')) {
+            art.classList.remove('non-vu');
+            nonVus--;
+            titre();
+          }
+        });
+        flux.prepend(art);
+        total++;
+        if (nouveau) nonVus++;
+        titre();
+      }
+
+      ajouter('Wi-Fi de la salle : Skazy-Formation, mot de passe sur le tableau.', '08:32', false);
+      ajouter('SELECT nom, ville\nFROM apprenants\nWHERE session = 12;', '09:10', false);
+      ajouter('https://gharel.github.io/permis-ia/', '09:45', false);
+      ajouter('https://gharel.github.io/quiz/', '10:02', true);
+
+      const heure = () => new Date().toTimeString().slice(0, 5);
+      document.getElementById('d-envoi').onclick = () => ajouter('https://gharel.github.io/prompts/', heure(), true);
+      document.getElementById('d-code').onclick = () =>
+        ajouter('const salle = await rejoindre("4821");\nsalle.ecouter(afficher);', heure(), true);
+
+      const etat = document.getElementById('etat');
+      const alerte = document.getElementById('alerte');
+      document.getElementById('d-coupe').onclick = () => {
+        etat.textContent = 'Reconnexion…';
+        etat.classList.add('coupe');
+        alerte.classList.add('visible');
+        setTimeout(() => {
+          etat.textContent = 'En direct';
+          etat.classList.remove('coupe');
+          alerte.classList.remove('visible');
+          ajouter('Pause de 10 minutes, reprise à 10 h 30.', heure(), true);
+        }, 8000);
+      };
+      document.getElementById('d-relais').onclick = () => {
+        const ok = [...document.querySelectorAll('#relais li:not(.hs)')];
+        if (ok.length > 1) ok[Math.floor(Math.random() * ok.length)].classList.add('hs');
+        const n = document.querySelectorAll('#relais li:not(.hs)').length;
+        document.getElementById('relais-resume').textContent = `${n} relais joignable${n > 1 ? 's' : ''} sur 7`;
+      };
+      const bt = document.getElementById('d-theme');
+      bt.onclick = () => {
+        const sombre = document.documentElement.dataset.theme !== 'dark';
+        document.documentElement.dataset.theme = sombre ? 'dark' : 'light';
+        bt.textContent = sombre ? 'Thème clair' : 'Thème sombre';
+      };
+    </script>
+  </body>
+</html>

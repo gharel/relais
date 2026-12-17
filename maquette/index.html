@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="darkreader-lock" />
+    <title>Relais · Skazy Formation (maquette)</title>
+    <link rel="icon" href="icone-b-paper-plane.svg" type="image/svg+xml" />
+    <style>
+      @font-face {
+        font-family: 'Georama';
+        font-weight: 300 900;
+        src: url('../../pro/site/assets/fonts/georama-latin.woff2') format('woff2');
+      }
+      :root {
+        --primaire: #50967c;
+        --primaire-fonce: #3d7a62;
+        --primaire-pale: #e8f5f0;
+        --primaire-texte: #3f7662;
+        --rose-a: #ff7eb6;
+        --rose-b: #d81b72;
+        --rose-texte: #b3125d;
+        --rose-pale: #fde8f1;
+        --fond: #f8f9fa;
+        --surface: #ffffff;
+        --surface-2: #f1f3f5;
+        --bord: #dee2e6;
+        --texte: #4a4a4a;
+        --texte-fort: #2e2e2e;
+        --texte-doux: #5c646c;
+        --code: #f1f3f5;
+        --ombre: 0 4px 14px rgb(0 0 0 / 0.08);
+        --rayon: 16px;
+        --pilule: 22px;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --rose-texte: #ff8fc2;
+        --rose-pale: #4a1d33;
+        --primaire-pale: #1d3a30;
+        --primaire-texte: #8fd1b5;
+        --fond: #1a1a1a;
+        --surface: #262626;
+        --surface-2: #303030;
+        --bord: #3d3d3d;
+        --texte: #dee2e6;
+        --texte-fort: #f8f9fa;
+        --texte-doux: #c3c9cf;
+        --code: #1e1e1e;
+        --ombre: 0 4px 14px rgb(0 0 0 / 0.4);
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Georama, system-ui, sans-serif;
+        background: var(--fond);
+        color: var(--texte);
+        line-height: 1.5;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+      .planche {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 28px 24px 60px;
+      }
+      .planche > header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        margin-bottom: 24px;
+      }
+      .planche h1 {
+        margin: 0;
+        font-size: 26px;
+        color: var(--texte-fort);
+      }
+      .planche > header p {
+        margin: 0;
+        flex: 1 1 380px;
+        color: var(--texte-doux);
+      }
+      .ecrans {
+        display: grid;
+        grid-template-columns: 340px 340px minmax(0, 1fr);
+        gap: 28px;
+        align-items: start;
+      }
+      .legende {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--texte-doux);
+      }
+      .cadre {
+        background: var(--fond);
+        border: 1px solid var(--bord);
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: var(--ombre);
+      }
+      .telephone {
+        height: 690px;
+        display: flex;
+        flex-direction: column;
+      }
+      .ordinateur {
+        border-radius: 14px;
+      }
+      .projeter {
+        grid-column: 1 / -1;
+      }
+
+      /* Bandeau commun des outils */
+      .bandeau {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--bord);
+      }
+      .bandeau img.pastille {
+        width: 28px;
+        height: 28px;
+      }
+      .bandeau b {
+        color: var(--texte-fort);
+      }
+      .bandeau .droite {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .filet {
+        width: 1px;
+        height: 24px;
+        background: var(--bord);
+      }
+      .logo {
+        height: 24px;
+      }
+      .logo--sombre,
+      [data-theme='dark'] .logo--clair {
+        display: none;
+      }
+      [data-theme='dark'] .logo--sombre {
+        display: block;
+      }
+      .direct {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--primaire-texte);
+      }
+      .direct::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primaire);
+        box-shadow: 0 0 0 3px var(--primaire-pale);
+      }
+
+      /* Boutons */
+      .bouton {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: var(--pilule);
+        background: var(--primaire-fonce);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .bouton--doux {
+        background: var(--surface-2);
+        color: var(--texte-fort);
+      }
+      .bouton--petit {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 14px;
+      }
+      .bouton-theme {
+        border: 1px solid var(--bord);
+        background: var(--surface);
+        color: var(--texte-fort);
+        border-radius: 22px;
+        padding: 8px 14px;
+        cursor: pointer;
+      }
+
+      /* Accueil apprenant */
+      .accueil {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 18px;
+        padding: 28px;
+        text-align: center;
+      }
+      .accueil img {
+        width: 72px;
+        margin: 0 auto;
+      }
+      .accueil h2 {
+        margin: 0;
+        font-size: 24px;
+        color: var(--texte-fort);
+      }
+      .accueil p {
+        margin: 0;
+        color: var(--texte-doux);
+      }
+      .code-saisie {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+      }
+      .code-saisie span {
+        width: 52px;
+        height: 64px;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--bord);
+        border-radius: 12px;
+        background: var(--surface);
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--texte-fort);
+      }
+      .code-saisie span.actif {
+        border-color: var(--primaire);
+      }
+
+      /* Salle apprenant */
+      .salle {
+        flex: 1;
+        overflow: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .salle__titre {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .salle__titre h2 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--texte-fort);
+      }
+      .contenu {
+        position: relative;
+        background: var(--surface);
+        border-radius: var(--rayon);
+        box-shadow: var(--ombre);
+        padding: 14px 14px 12px 20px;
+        overflow: hidden;
+      }
+      .contenu::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 6px;
+        background: linear-gradient(180deg, var(--rose-a), var(--rose-b));
+      }
+      .contenu.nouveau {
+        animation: arrivee 2.4s ease-out;
+      }
+      @keyframes arrivee {
+        0% {
+          background: var(--rose-pale);
+          transform: translateY(-6px);
+        }
+        20% {
+          transform: none;
+        }
+        100% {
+          background: var(--surface);
+        }
+      }
+      .contenu__haut {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 12px;
+      }
+      .badge {
+        padding: 2px 10px;
+        border-radius: 12px;
+        background: var(--rose-pale);
+        color: var(--rose-texte);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .heure {
+        color: var(--texte-doux);
+      }
+      .contenu__texte {
+        margin: 0 0 10px;
+        color: var(--texte-fort);
+        overflow-wrap: anywhere;
+      }
+      .contenu__lien {
+        font-weight: 700;
+        color: var(--rose-texte);
+      }
+      pre {
+        margin: 0 0 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--code);
+        font-size: 13px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: var(--texte-fort);
+      }
+      .contenu__actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      /* Formateur */
+      .formateur {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 18px;
+        padding: 18px;
+      }
+      .panneau {
+        background: var(--surface);
+        border-radius: var(--rayon);
+        box-shadow: var(--ombre);
+        padding: 16px;
+      }
+      .panneau h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+        color: var(--texte-fort);
+      }
+      textarea {
+        width: 100%;
+        min-height: 96px;
+        padding: 12px;
+        border: 2px solid var(--bord);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--texte-fort);
+        resize: vertical;
+      }
+      textarea:focus {
+        outline: none;
+        border-color: var(--primaire);
+      }
+      .envoi {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .envoi small {
+        flex: 1 1 200px;
+        color: var(--texte-doux);
+      }
+      .envoyes {
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+      .envoyes li {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        font-size: 14px;
+      }
+      .envoyes li span.t {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--texte-fort);
+      }
+      .lien-action {
+        border: 0;
+        background: none;
+        color: var(--texte-doux);
+        cursor: pointer;
+        font-size: 13px;
+        text-decoration: underline;
+      }
+      .salle-carte {
+        text-align: center;
+      }
+      .qr {
+        width: 100%;
+        max-width: 190px;
+        aspect-ratio: 1;
+        margin: 0 auto 10px;
+        display: block;
+        background: #fff;
+        padding: 8px;
+        border-radius: 10px;
+      }
+      .gros-code {
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        color: var(--texte-fort);
+        line-height: 1.1;
+      }
+      .adresse {
+        font-weight: 700;
+        color: var(--primaire-texte);
+        overflow-wrap: anywhere;
+      }
+      .relais-etat {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--bord);
+        font-size: 13px;
+        color: var(--texte-doux);
+      }
+      .relais-etat .points {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+      .relais-etat .points i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--primaire);
+      }
+      .relais-etat .points i.hs {
+        background: var(--bord);
+      }
+      .salle-carte .bouton {
+        width: 100%;
+        margin-top: 12px;
+      }
+
+      /* Projeter */
+      .ecran-projete {
+        aspect-ratio: 16 / 9;
+        background: #1a1a1a;
+        color: #f1f3f5;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 5%;
+        align-items: center;
+        padding: 4% 6%;
+        border-radius: 14px;
+        position: relative;
+        overflow: hidden;
+      }
+      .ecran-projete::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        height: 8px;
+        background: linear-gradient(90deg, var(--rose-a), var(--rose-b));
+      }
+      .ecran-projete .qr {
+        width: min(34vw, 420px);
+        max-width: none;
+        margin: 0;
+        padding: 14px;
+      }
+      .ecran-projete .etape {
+        margin: 0 0 4px;
+        font-size: clamp(14px, 1.4vw, 20px);
+        color: #c3c9cf;
+      }
+      .ecran-projete .adresse {
+        font-size: clamp(22px, 2.8vw, 44px);
+        color: #6db898;
+        margin-bottom: 22px;
+      }
+      .ecran-projete .gros-code {
+        font-size: clamp(56px, 8vw, 128px);
+        color: #fff;
+        margin-bottom: 22px;
+      }
+      .ecran-projete .dernier {
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: #262626;
+        font-size: clamp(14px, 1.4vw, 20px);
+      }
+      .ecran-projete .dernier b {
+        color: #ff8fc2;
+      }
+      .notes {
+        margin-top: 28px;
+        padding: 18px 22px;
+        border-radius: var(--rayon);
+        background: var(--surface);
+        box-shadow: var(--ombre);
+      }
+      .notes h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+        color: var(--texte-fort);
+      }
+      .notes ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+
+      @media (max-width: 1150px) {
+        .ecrans {
+          grid-template-columns: 340px 340px;
+          justify-content: center;
+        }
+        .ecrans > .ordi {
+          grid-column: 1 / -1;
+        }
+      }
+      @media (max-width: 760px) {
+        .ecrans {
+          grid-template-columns: minmax(0, 340px);
+        }
+        .formateur {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .ecran-projete {
+          grid-template-columns: minmax(0, 1fr);
+          aspect-ratio: auto;
+          text-align: center;
+        }
+        .ecran-projete .qr {
+          width: 70%;
+          margin: 0 auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="planche">
+      <header>
+        <h1>Relais · maquette</h1>
+        <p>
+          Écrivez dans la zone du formateur puis « Envoyer »&nbsp;: le contenu arrive aussitôt
+          chez l’apprenant (simulé ici, sans réseau).
+        </p>
+        <button class="bouton-theme" id="theme" type="button">Thème sombre</button>
+      </header>
+
+      <div class="ecrans">
+        <section>
+          <p class="legende">1 · Apprenant&nbsp;: rejoindre</p>
+          <div class="cadre telephone">
+            <div class="bandeau">
+              <img class="pastille" src="icone-b-paper-plane.svg" alt="" />
+              <b>Relais</b>
+            </div>
+            <div class="accueil">
+              <img src="icone-b-paper-plane.svg" alt="" />
+              <h2>Rejoindre une salle</h2>
+              <p>Tapez le code affiché par votre formateur.</p>
+              <div class="code-saisie" aria-label="Code de la salle">
+                <span>4</span><span>8</span><span>2</span><span class="actif"></span>
+              </div>
+              <button class="bouton" type="button">Rejoindre</button>
+              <p style="font-size: 14px">
+                Ou scannez le QR&nbsp;code, ou ouvrez<br /><b>gharel.github.io/relais/4821</b>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <p class="legende">2 · Apprenant&nbsp;: la salle</p>
+          <div class="cadre telephone">
+            <div class="bandeau">
+              <img class="pastille" src="icone-b-paper-plane.svg" alt="" />
+              <b>Relais</b>
+              <span class="droite"><span class="direct">En direct</span></span>
+            </div>
+            <div class="salle" id="salle">
+              <div class="salle__titre">
+                <h2>Salle 4821</h2>
+                <span class="heure" id="compte">3 contenus</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ordi">
+          <p class="legende">3 · Formateur&nbsp;: envoyer</p>
+          <div class="cadre ordinateur">
+            <div class="bandeau">
+              <img class="pastille" src="icone-b-paper-plane.svg" alt="" />
+              <b>Relais</b>
+              <span class="droite">
+                <span class="direct">En direct</span>
+                <span class="filet"></span>
+                <img class="logo logo--clair" src="../../pro/site/assets/img/logo-skazy-formation.svg" alt="Skazy Formation" />
+                <img class="logo logo--sombre" src="../../pro/site/assets/img/logo-skazy-formation-blanc.svg" alt="Skazy Formation" />
+              </span>
+            </div>
+            <div class="formateur">
+              <div class="panneau">
+                <h3>Envoyer à la salle</h3>
+                <label for="saisie" class="heure">Un lien, un texte ou un extrait de code</label>
+                <textarea id="saisie">https://gharel.github.io/quiz/</textarea>
+                <div class="envoi">
+                  <button class="bouton" id="envoyer" type="button">Envoyer</button>
+                  <small>Ctrl+Entrée. Visible par toute personne qui a le code&nbsp;: pas de mot de passe personnel.</small>
+                </div>
+                <ul class="envoyes" id="envoyes"></ul>
+              </div>
+              <div class="panneau salle-carte">
+                <h3>Ma salle</h3>
+                <svg class="qr" id="qr1" viewBox="0 0 29 29" aria-label="QR code de la salle 4821"></svg>
+                <div class="gros-code">4821</div>
+                <div class="adresse">gharel.github.io/relais/4821</div>
+                <button class="bouton" type="button">Projeter</button>
+                <div class="relais-etat">
+                  <div class="points"><i></i><i></i><i></i><i></i><i></i><i class="hs"></i><i></i></div>
+                  6 relais sur 7 joignables
+                </div>
+                <button class="lien-action" type="button" style="margin-top: 8px">Fermer la salle</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="projeter">
+          <p class="legende">4 · Projeter</p>
+          <div class="ecran-projete">
+            <svg class="qr" id="qr2" viewBox="0 0 29 29" aria-label="QR code de la salle 4821"></svg>
+            <div>
+              <p class="etape">Scannez, ou ouvrez</p>
+              <div class="adresse">gharel.github.io/relais</div>
+              <p class="etape">puis tapez le code</p>
+              <div class="gros-code">4821</div>
+              <div class="dernier">Dernier envoi&nbsp;: <b id="dernier">https://gharel.github.io/quiz/</b></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="notes">
+        <h2>À valider</h2>
+        <ul>
+          <li>Icône B (avion en papier) sur le rose de Relais&nbsp;; pistes A, C et D dans <code>icones.html</code>.</li>
+          <li>Type deviné&nbsp;: une adresse seule devient un lien (Ouvrir, Copier), plusieurs lignes ou du code deviennent un bloc de code (Copier), le reste un texte (Copier).</li>
+          <li>Le titre de l’onglet de l’apprenant compte les nouveautés&nbsp;: «&nbsp;(2) Relais&nbsp;».</li>
+          <li>Le QR&nbsp;code est factice dans la maquette.</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      // QR factice : motif stable avec les trois repères, pour la maquette seulement.
+      function dessinerQr(svg) {
+        const n = 29;
+        let graine = 4821;
+        const hasard = () => ((graine = (graine * 1103515245 + 12345) % 2147483648) / 2147483648);
+        let cases = '';
+        const repere = (x, y) =>
+          `<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#000"/>`;
+        for (let y = 0; y < n; y++)
+          for (let x = 0; x < n; x++) {
+            const dansRepere = (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20);
+            if (!dansRepere && hasard() > 0.52) cases += `<rect x="${x}" y="${y}" width="1" height="1" fill="#000"/>`;
+          }
+        svg.innerHTML = `<rect width="29" height="29" fill="#fff"/>${cases}${repere(0, 0)}${repere(22, 0)}${repere(0, 22)}`;
+      }
+      dessinerQr(document.getElementById('qr1'));
+      dessinerQr(document.getElementById('qr2'));
+
+      const salle = document.getElementById('salle');
+      const envoyes = document.getElementById('envoyes');
+      const saisie = document.getElementById('saisie');
+      let total = 0;
+
+      function deviner(texte) {
+        if (/^https?:\/\/\S+$/.test(texte)) return 'lien';
+        if (texte.includes('\n') || /[{};<>=]|^\s*(const|let|def|SELECT|import)\b/m.test(texte)) return 'code';
+        return 'texte';
+      }
+      function echapper(t) {
+        return t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      }
+      function ajouter(texte, heure, nouveau) {
+        const type = deviner(texte);
+        const nom = { lien: 'Lien', code: 'Code', texte: 'Texte' }[type];
+        const corps =
+          type === 'lien'
+            ? `<p class="contenu__texte"><span class="contenu__lien">${echapper(texte)}</span></p>`
+            : type === 'code'
+              ? `<pre>${echapper(texte)}</pre>`
+              : `<p class="contenu__texte">${echapper(texte)}</p>`;
+        const actions =
+          (type === 'lien' ? '<button class="bouton bouton--petit" type="button">Ouvrir</button>' : '') +
+          '<button class="bouton bouton--petit bouton--doux" type="button">Copier</button>';
+        const art = document.createElement('article');
+        art.className = 'contenu' + (nouveau ? ' nouveau' : '');
+        art.innerHTML = `<div class="contenu__haut"><span class="badge">${nom}</span><span class="heure">${heure}</span></div>${corps}<div class="contenu__actions">${actions}</div>`;
+        salle.firstElementChild.after(art);
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="badge">${nom}</span><span class="t">${echapper(texte.split('\n')[0])}</span><button class="lien-action" type="button">Supprimer</button>`;
+        li.querySelector('button').onclick = () => {
+          li.remove();
+          art.remove();
+          compter(-1);
+        };
+        envoyes.prepend(li);
+        document.getElementById('dernier').textContent = texte.split('\n')[0];
+        compter(1);
+      }
+      function compter(d) {
+        total += d;
+        document.getElementById('compte').textContent = `${total} contenu${total > 1 ? 's' : ''}`;
+      }
+
+      ajouter('Wi-Fi de la salle : Skazy-Formation, mot de passe sur le tableau.', '08:32', false);
+      ajouter('SELECT nom, ville\nFROM apprenants\nWHERE session = 12;', '09:10', false);
+      ajouter('https://gharel.github.io/permis-ia/', '09:45', false);
+
+      function envoyer() {
+        const texte = saisie.value.trim();
+        if (!texte) return;
+        const h = new Date().toTimeString().slice(0, 5);
+        ajouter(texte, h, true);
+        saisie.value = '';
+        saisie.focus();
+      }
+      document.getElementById('envoyer').onclick = envoyer;
+      saisie.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.ctrlKey) envoyer();
+      });
+
+      const boutonTheme = document.getElementById('theme');
+      boutonTheme.onclick = () => {
+        const sombre = document.documentElement.dataset.theme !== 'dark';
+        document.documentElement.dataset.theme = sombre ? 'dark' : 'light';
+        boutonTheme.textContent = sombre ? 'Thème clair' : 'Thème sombre';
+      };
+    </script>
+  </body>
+</html>

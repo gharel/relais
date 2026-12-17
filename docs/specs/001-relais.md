@@ -1,6 +1,6 @@
 # 001 : Relais, partager un lien ou un texte avec la salle
 
-**Statut** : validée le 17 décembre 2026, à coder. Icône « avion en papier » retenue le même jour.
+**Statut** : validée le 17 décembre 2026, codée et publiée en 1.0.0 le 18 décembre 2026. Icône « avion en papier » retenue le 17 décembre.
 
 Nom : **Relais** (retenu le 17 décembre 2026). Neuvième outil de Skazy Formation (page /pro/), aux couleurs du design system Skazy Formation.
 
@@ -37,11 +37,14 @@ Aucun serveur à nous. Le transport de Quiz (`quiz/src/live/transport.ts`) est r
 | Mosquitto | MQTT sur WebSocket | 8081 |
 | TBMQ | MQTT sur WebSocket | 443 |
 | ConnectMQ | MQTT sur WebSocket | 8084 |
-| **ntfy.sh** | HTTP + flux d’événements (cache 12 h) | 443 : passe les pare-feu qui ne laissent sortir que le web |
+| **ntfy.adminforge.de** | ntfy : HTTP + flux d’événements (cache 12 h au moins) | 443 : passe les pare-feu qui ne laissent sortir que le web |
+| **push.tchncs.de** | ntfy, idem | 443 |
+
+ntfy.sh, prévu au départ, refuse tout envoi venant d’une page web (403 « blocked », vérifié le 18 décembre 2026) : remplacé par ces deux serveurs ntfy publics (ADR 0001, avenant).
 
 Règles :
 
-- **Un seul message par salle** : l’état complet (liste des contenus, numéro de version croissant), publié en message **conservé** sur chaque relais MQTT et en dernier message sur ntfy.sh. Qui arrive en retard reçoit tout d’un coup.
+- **Un seul message par salle** : l’état complet (liste des contenus, numéro de version croissant), publié en message **conservé** sur chaque relais MQTT et en dernier message sur chaque serveur ntfy (découpé en paquets de moins de 4 Ko, compressé). Qui arrive en retard reçoit tout d’un coup.
 - **Le formateur écrit partout** ; un relais en panne n’empêche rien tant qu’un seul répond.
 - **L’apprenant écoute tous les relais** et garde l’état de **plus haute version** ; les doublons sont ignorés. Reconnexion automatique.
 - **L’appareil du formateur fait foi** : à chaque ouverture et toutes les 5 minutes, il republie l’état, ce qui répare un relais qui l’aurait perdu.
@@ -75,7 +78,7 @@ Accès par le mot de passe de l’animateur (le même que Quiz et Mini-jeux).
 - **Liste** des contenus envoyés : Supprimer, Renvoyer en haut.
 - **Projeter** : plein écran avec le QR code géant, l’URL courte et le code en gros, plus le dernier contenu envoyé.
 - **Tout effacer** (après confirmation) et **Fermer la salle** (efface sur les relais et libère le code).
-- État des relais : « 6 relais sur 7 joignables », détail au clic.
+- État des relais : « 7 relais sur 8 joignables », détail au clic.
 
 ## Sécurité
 
@@ -90,12 +93,13 @@ Fichiers et images lourdes, chemin inverse apprenant → formateur, comptes, his
 
 - Un contenu envoyé apparaît en moins de 2 s chez un apprenant déjà connecté, et immédiatement chez qui arrive ensuite.
 - Fermer puis rouvrir l’onglet, ou couper le réseau 2 minutes, ramène dans la salle avec tous les contenus, sans retaper le code.
-- Avec 5 relais sur 7 coupés (simulés), tout fonctionne encore ; avec seulement ntfy.sh joignable aussi.
+- Avec 6 relais sur 8 coupés (simulés), tout fonctionne encore ; avec un seul serveur ntfy joignable aussi.
 - Les trois entrées (QR, URL, code) mènent à la même salle, y compris l’adresse `/relais/4821` servie par `404.html`.
 - iPhone (Brave) et Android : Copier et Ouvrir fonctionnent ; aucun débordement de 320 à 1440 px ; axe-core sans violation en clair et en sombre.
 - Tests Playwright muets (`--mute-audio`).
 
 ## Questions ouvertes
 
-1. Couleur du 9ᵉ outil sur /pro/ (les 8 couleurs de l’arc-en-ciel sont prises) : rose ?
-2. Adresse courte définitive, à décider plus tard.
+1. Adresse courte définitive, à décider plus tard.
+
+Réglé : couleur rose sur /pro/ (17 décembre 2026).

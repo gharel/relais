@@ -8,25 +8,42 @@ Relais fait arriver un lien, un texte ou un extrait de code sur le téléphone o
 
 Outil de Skazy Formation, rangé dans les **Outils généraux** de https://gharel.github.io/pro/ (couleur rose). Publication : https://gharel.github.io/relais/ (GitHub Pages).
 
-État : **spécifié, pas encore codé**. Spec : `docs/specs/001-relais.md`. Maquettes : `maquette/index.html` (téléphone, formateur, projection), `maquette/web.html` (PC de l’apprenant), `maquette/icones.html` (icône retenue : B, l’avion en papier).
+État : **1.0.0 publiée le 18 décembre 2026** (spec `docs/specs/001-relais.md` codée). Espace formateur : `#formateur`. Maquettes d’origine : `maquette/index.html` (téléphone, formateur, projection), `maquette/web.html` (PC de l’apprenant), `maquette/icones.html` (icône retenue : B, l’avion en papier).
 
 ## Pile (ADR 0001)
 
 - Vite + TypeScript, sans framework. Vitest pour les unités, Playwright pour les parcours.
-- Aucun serveur à nous : transport MQTT sur WebSocket repris de Quiz (`../quiz/src/live/transport.ts`), diffusé sur **tous les relais à la fois**, plus ntfy.sh (HTTP, port 443). Liste et règles dans la spec, section « Relais réseau ».
+- Aucun serveur à nous : transport MQTT sur WebSocket repris de Quiz (`../quiz/src/live/transport.ts`), diffusé sur **tous les relais à la fois**, plus deux serveurs ntfy publics (HTTP, port 443 ; **pas ntfy.sh**, qui refuse les envois des pages web). Liste et règles dans la spec, section « Relais réseau », et `src/reseau.ts`.
 - QR code : paquet `qrcode`, comme Quiz.
 - Hébergement GitHub Pages : `/relais/4821` est servi par `404.html`, qui lit le code dans le chemin. Aucun code ne dépend de l’adresse (chemins relatifs, QR calculé depuis la page ouverte), pour passer plus tard à une adresse plus courte.
 
-## Commandes (prévues)
+## Code
+
+```
+src/modele.ts       État de la salle : types, validation, ajout, suppression, version, limites (logique pure)
+src/adresse.ts      Lecture du code dans l’adresse (#4821, ?4821, /4821) et adresse du QR, sans adresse en dur
+src/reseau.ts       Les 8 relais : canaux MQTT et ntfy, reconnexion à délai croissant (30 s au plus)
+src/paquets.ts      Découpage et compression de l’état pour ntfy (messages < 4 Ko)
+src/salle.ts        Une salle sur tous les relais : garde la plus haute version ; sonde des codes pris
+src/faux-reseau.ts  Faux relais des tests (BroadcastChannel), actif seulement si window.__RELAIS_FAUX__
+src/memoire.ts      Salle de l’apprenant jusqu’à minuit, salle du formateur jusqu’à « Fermer la salle »
+src/acces.ts        Mot de passe de l’animateur (copie de quiz/src/lib/access.ts ; accès ouvert dans Quiz valable ici)
+src/theme.ts        Thème commun aux outils
+src/vues/           Accueil, salle de l’apprenant, espace formateur (et projection)
+public/404.html     /relais/4821 → /relais/#4821 sur GitHub Pages
+outils/serveur-pages.mjs  Serveur local qui imite GitHub Pages, pour les tests de parcours
+```
+
+## Commandes
 
 | Commande        | Rôle                                         |
 | --------------- | -------------------------------------------- |
 | `npm run dev`   | Serveur de développement                     |
 | `npm test`      | Tests unitaires Vitest                       |
-| `npm run e2e`   | Parcours Playwright (muets)                  |
+| `npm run e2e`   | Parcours Playwright (muets, faux relais)     |
 | `npm run build` | Vérification TypeScript et build `dist/`     |
 
-Avant chaque commit : `npm test` et `npm run build`. Un push sur `main` déploiera https://gharel.github.io/relais/.
+Avant chaque commit : `npm test`, `npm run build` et `npm run e2e`. Après un changement du transport, essai réel à la main : `RELAIS_RESEAU_REEL=1 npx playwright test reseau-reel`. Un push sur `main` déploie https://gharel.github.io/relais/ ; une version = un tag `vX.Y.Z` et une Release GitHub, puis le numéro dans `package.json`.
 
 ## Règles
 
@@ -42,5 +59,5 @@ Avant chaque commit : `npm test` et `npm run build`. Un push sur `main` déploie
 - **Tests muets** : Playwright avec `launchOptions: { args: ['--mute-audio'] }`. Relais ne joue aucun son ; s’il en joue un jour, rien quand `navigator.webdriver` est vrai.
 - **Vérifier** à 360, 390, 820, 1280 et 1920 px, en clair et en sombre : pas de défilement horizontal, axe-core sans violation.
 - **Typographie** : apostrophe ’, guillemets « », espace insécable avant `: ; ! ?` et `·`, pas de tiret cadratin.
-- **Page Perso** : pas concernée (outil Skazy). À la publication, mettre à jour la carte de /pro/ : lien, « Ouvrir » et entrée de l’accès direct (voir l’AGENTS.md de `pro`).
+- **Page Perso** : pas concernée (outil Skazy). Carte sur /pro/ : lien, « Ouvrir » et entrée de l’accès direct (faits à la 1.0.0).
 - Fins de ligne CRLF (`core.autocrlf=true`). Sous Git Bash, `sed -i` les retire : les rétablir avant de commiter.

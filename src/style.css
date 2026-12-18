@@ -586,7 +586,285 @@ h2 {
 }
 .contenu__actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+/* Documents */
+.contenu__docs {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.contenu:has(.contenu__docs) .contenu__actions:empty {
+  display: none;
+}
+.contenu:has(.contenu__docs) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.contenu:has(.contenu__docs) .contenu__actions {
+  justify-content: flex-end;
+}
+.contenu__docs .contenu__corps {
+  font-size: 16px;
+}
+.docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.doc {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.doc__ext {
+  min-width: 48px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: var(--rose-pale);
+  color: var(--rose-texte);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.doc__nom {
+  min-width: 0;
+  display: grid;
+}
+.doc__nom b {
+  color: var(--texte-fort);
+  overflow-wrap: anywhere;
+}
+.doc__nom small {
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+.doc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.doc .bouton--doux {
+  background: var(--surface);
+}
+.doc .bouton--doux:hover {
+  background: var(--surface-2-survol);
+}
+.doc__etat {
+  grid-column: 1 / -1;
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+.doc__etat:empty {
+  display: none;
+}
+.doc__apercu {
+  grid-column: 1 / -1;
+}
+.doc__apercu img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 0 auto;
+  border-radius: 10px;
+}
+.auteur {
+  color: var(--texte-doux);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Joindre des documents */
+.joindre-bloc {
+  position: relative;
+  display: inline-flex;
+}
+.fichier-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.fichier-cache:focus-visible + .joindre {
+  outline: 3px solid var(--primaire);
+  outline-offset: 2px;
+}
+.joindre {
+  cursor: pointer;
+}
+.joindre.inactif {
+  opacity: 0.6;
+  cursor: wait;
+}
+.survol-depot {
+  box-shadow: 0 0 0 3px var(--rose-a), var(--ombre);
+}
+.pastilles {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pastilles[hidden] {
+  display: none;
+}
+.pastille {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 12px;
+  border-radius: var(--pilule);
+  background: var(--rose-pale);
+  color: var(--texte-fort);
+  font-size: 14px;
+}
+.pastille__nom {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pastille small {
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+.pastille__retirer {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--texte-fort);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pastille__retirer:hover {
+  background: var(--surface);
+}
+
+/* Envoi de l'apprenant */
+.composer {
+  display: grid;
+  gap: 8px;
+}
+.composer[hidden] {
+  display: none;
+}
+.composer .envoi {
+  margin-top: 0;
+}
+.destinataire {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.destinataire legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.choix {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--texte-fort);
+}
+.choix[hidden] {
+  display: none;
+}
+.choix input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primaire-fonce);
+}
+.champ input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--bord-fort);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--texte-fort);
+}
+.champ input:focus {
+  outline: none;
+  border-color: var(--primaire);
+  box-shadow: 0 0 0 3px var(--primaire-pale);
+}
+.champ[hidden],
+.sous-nom[hidden] {
+  display: none;
+}
+.sous-nom {
+  margin: 0 !important;
+}
+.panneau-envoi textarea {
+  min-height: 80px;
+}
+.panneau-envoi .message {
+  margin: 0 !important;
+}
+.panneau-envoi .message:empty {
+  display: none;
+}
+.mes-envois {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--bord);
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.mes-envois[hidden] {
+  display: none;
+}
+.mes-envois li {
+  min-width: 0;
+  display: grid;
+}
+.mes-envois .t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texte-fort);
+}
+.mes-envois small {
+  color: var(--texte-doux);
+}
+.mes-envois .envoi-p b,
+.mes-envois .envoi-r b {
+  color: var(--primaire-texte);
+}
+.mes-envois .envoi-x b,
+.mes-envois .envoi-perdu b,
+.mes-envois .envoi-d b {
+  color: var(--alerte);
+}
+.mes-envois .lien-action {
+  justify-self: start;
+  padding-left: 0;
 }
 
 /* Relais réseau */
@@ -801,6 +1079,36 @@ select {
   justify-content: center;
 }
 
+.colonne-principale {
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+}
+.boite[hidden] {
+  display: none;
+}
+.titre-liste--haut {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.boite .flux {
+  margin-top: 12px;
+}
+.reglage {
+  margin: 0 0 12px;
+  text-align: left;
+}
+.reglage select {
+  width: 100%;
+}
+.jauge {
+  margin: 4px 0 0 !important;
+}
+.jauge[hidden] {
+  display: none;
+}
+
 /* Projection plein écran */
 .projection {
   position: fixed;
@@ -853,6 +1161,13 @@ select {
 }
 .projection .dernier b {
   color: #ff8fc2;
+}
+.projection__image img {
+  display: block;
+  max-width: 100%;
+  max-height: 40vh;
+  margin-top: 2vh;
+  border-radius: 12px;
 }
 .projection__fermer {
   position: fixed;
@@ -936,6 +1251,12 @@ select {
   }
   .contenu__actions {
     justify-content: flex-end;
+  }
+  .doc {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .doc__actions {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 400px) {

@@ -4,18 +4,21 @@
  */
 import { canalFaux, fauxActif } from './faux-reseau';
 import { estActive, valider, type Etat } from './modele';
-import { canalMqtt, canalNtfy, RELAIS, RELAIS_MQTT, RELAIS_NTFY, RACINE, sujetMqtt, type Canal, type Ecoute } from './reseau';
+import { boiteMqtt, canalMqtt, canalNtfy, RELAIS, RELAIS_MQTT, RELAIS_NTFY, RACINE, sujetMqtt, type Canal, type Ecoute } from './reseau';
 
 export interface Options {
   /** Un état plus récent que le dernier connu est arrivé. */
   onEtat: (etat: Etat) => void;
   /** Un relais a changé d'état (joignable ou non). */
   onStatut?: () => void;
+  /** Formateur seulement : un envoi d'apprenant reçu dans la boîte (texte JSON brut, à valider). */
+  onEnvoi?: (texte: string) => void;
 }
 
 function ouvrirCanaux(code: string, ecoute: Ecoute): Canal[] {
-  if (fauxActif()) return RELAIS.map((_, i) => canalFaux(i, sujetMqtt(code), ecoute));
-  return [...RELAIS_MQTT.map((_, i) => canalMqtt(i, sujetMqtt(code), ecoute)), ...RELAIS_NTFY.map((_, i) => canalNtfy(i, code, ecoute))];
+  const boite = boiteMqtt(code);
+  if (fauxActif()) return RELAIS.map((_, i) => canalFaux(i, sujetMqtt(code), ecoute, boite));
+  return [...RELAIS_MQTT.map((_, i) => canalMqtt(i, sujetMqtt(code), ecoute, boite)), ...RELAIS_NTFY.map((_, i) => canalNtfy(i, code, ecoute))];
 }
 
 export class Salle {
@@ -27,10 +30,12 @@ export class Salle {
     readonly code: string,
     private options: Options,
   ) {
-    this.canaux = ouvrirCanaux(code, {
+    const ecoute: Ecoute = {
       recevoir: (texte) => this.recevoir(texte),
       statut: () => this.options.onStatut?.(),
-    });
+    };
+    if (options.onEnvoi) ecoute.boite = options.onEnvoi;
+    this.canaux = ouvrirCanaux(code, ecoute);
   }
 
   private recevoir(texte: string) {
@@ -60,6 +65,12 @@ export class Salle {
     this.courant = etat;
     this.texte = JSON.stringify(etat);
     for (const c of this.canaux) c.publier(this.texte, etat.version, periodique);
+  }
+
+  /** Dépose un envoi d'apprenant dans la boîte, sur tous les relais. */
+  deposer(texte: string) {
+    const cle = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    for (const c of this.canaux) c.deposer(texte, cle);
   }
 
   relire() {

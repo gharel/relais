@@ -32,12 +32,17 @@ export const RELAIS: DescriptionRelais[] = [...RELAIS_MQTT, ...RELAIS_NTFY];
 export const RACINE = 'skazy-relais/v1';
 export const sujetMqtt = (code: string) => `${RACINE}/${code}/etat`;
 export const sujetNtfy = (code: string) => `skazy-relais-v1-${code}`;
+/** Boîte de la salle : les envois des apprenants, lus par l'appareil du formateur. */
+export const boiteMqtt = (code: string) => `${RACINE}/${code}/boite`;
+export const boiteNtfy = (code: string) => `skazy-relais-v1-${code}-boite`;
 
 export interface Canal {
   readonly nom: string;
   readonly etat: EtatCanal;
   /** Publie l'état (texte JSON). `periodique` : republication de routine, que ntfy ignore s'il l'a déjà. */
   publier(texte: string, version: number, periodique?: boolean): void;
+  /** Dépose un envoi d'apprenant dans la boîte (non conservé sur MQTT). `cle` : numéro unique de l'envoi. */
+  deposer(texte: string, cle: number): void;
   /** Relit l'état conservé (retour sur l'onglet, sortie de veille). */
   relire(): void;
   fermer(): void;
@@ -46,6 +51,8 @@ export interface Canal {
 export interface Ecoute {
   /** Un message reçu (texte JSON) et le sujet MQTT d'où il vient. */
   recevoir: (texte: string, sujet: string) => void;
+  /** Présent seulement chez le formateur : un envoi reçu dans la boîte. */
+  boite?: (texte: string) => void;
   statut: () => void;
 }
 
@@ -62,7 +69,7 @@ export function chargerMqtt() {
   return moduleMqtt;
 }
 
-export function canalMqtt(index: number, sujet: string, ecoute: Ecoute): Canal {
+export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: string): Canal {
   const relais = RELAIS_MQTT[index];
   let etat: EtatCanal = 'connexion';
   let client: MqttClient | null = null;
@@ -94,6 +101,7 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute): Canal {
         client!.options.reconnectPeriod = delai;
         changer('ok');
         client!.subscribe(sujet, { qos: 1 });
+        if (boite && ecoute.boite) client!.subscribe(boite, { qos: 1 });
         // Le formateur répare le relais : son dernier état y est republié à chaque connexion.
         if (dernier !== null) client!.publish(sujet, dernier, { qos: 1, retain: true });
       });
@@ -104,7 +112,9 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute): Canal {
       });
       client.on('error', () => changer('hs'));
       client.on('message', (s, charge) => {
-        if (charge.length) ecoute.recevoir(charge.toString(), s);
+        if (!charge.length) return;
+        if (boite && s === boite) ecoute.boite?.(charge.toString());
+        else ecoute.recevoir(charge.toString(), s);
       });
     })
     .catch(() => changer('hs'));
@@ -117,6 +127,9 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute): Canal {
     publier(texte) {
       dernier = texte;
       if (client?.connected) client.publish(sujet, texte, { qos: 1, retain: true });
+    },
+    deposer(texte) {
+      if (boite && client?.connected) client.publish(boite, texte, { qos: 1, retain: false });
     },
     relire() {
       if (!client) return;
@@ -137,8 +150,13 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute): Canal {
 export function canalNtfy(index: number, code: string, ecoute: Ecoute): Canal {
   const relais = RELAIS_NTFY[index];
   const sujet = sujetNtfy(code);
+  const boite = boiteNtfy(code);
   const base = `${relais.url}/${sujet}`;
+  /** Sujets écoutés : l'état, et la boîte chez le formateur. */
+  const ecoutes = `${relais.url}/${sujet}${ecoute.boite ? `,${boite}` : ''}`;
   const assembleur = new Assembleur();
+  const assembleurBoite = new Assembleur();
+  let depots: Promise<void> = Promise.resolve();
   let etat: EtatCanal = 'connexion';
   let source: EventSource | null = null;
   let ferme = false;
@@ -156,7 +174,12 @@ export function canalNtfy(index: number, code: string, ecoute: Ecoute): Canal {
     }
   };
 
-  const traiter = async (message: string) => {
+  const traiter = async (message: string, topic?: string) => {
+    if (topic === boite) {
+      const envoi = await assembleurBoite.recevoir(message);
+      if (envoi !== null) ecoute.boite?.(envoi);
+      return;
+    }
     const texte = await assembleur.recevoir(message);
     if (texte === null) return;
     const version = Number(message.split(' ')[1]);
@@ -167,15 +190,15 @@ export function canalNtfy(index: number, code: string, ecoute: Ecoute): Canal {
   const ouvrir = () => {
     if (ferme) return;
     source?.close();
-    source = new EventSource(`${base}/sse?since=12h`);
+    source = new EventSource(`${ecoutes}/sse?since=12h`);
     source.onopen = () => {
       delai = 1000;
       changer('ok');
     };
     source.onmessage = (ev) => {
       try {
-        const m = JSON.parse(ev.data) as { event?: string; message?: string };
-        if (m.event === 'message' && typeof m.message === 'string') void traiter(m.message);
+        const m = JSON.parse(ev.data) as { event?: string; message?: string; topic?: string };
+        if (m.event === 'message' && typeof m.message === 'string') void traiter(m.message, m.topic);
       } catch {
         /* message illisible : ignoré */
       }
@@ -225,16 +248,30 @@ export function canalNtfy(index: number, code: string, ecoute: Ecoute): Canal {
       enAttente = { texte, version };
       void envoyer();
     },
+    deposer(texte, cle) {
+      if (ferme) return;
+      // Les paquets d'un envoi partent dans l'ordre ; un échec est rattrapé par le renvoi de l'apprenant.
+      depots = depots.then(async () => {
+        try {
+          for (const paquet of await emballer(texte, cle)) {
+            const rep = await fetch(`${relais.url}/${boite}`, { method: 'POST', body: paquet });
+            if (!rep.ok) throw new Error(String(rep.status));
+          }
+        } catch {
+          /* renvoyé plus tard */
+        }
+      });
+    },
     relire() {
       if (ferme) return;
       if (!source || source.readyState === EventSource.CLOSED) ouvrir();
-      fetch(`${base}/json?poll=1&since=12h`)
+      fetch(`${ecoutes}/json?poll=1&since=12h`)
         .then((r) => (r.ok ? r.text() : ''))
         .then(async (lignes) => {
           for (const ligne of lignes.split('\n')) {
             if (!ligne.trim()) continue;
-            const m = JSON.parse(ligne) as { event?: string; message?: string };
-            if (m.event === 'message' && typeof m.message === 'string') await traiter(m.message);
+            const m = JSON.parse(ligne) as { event?: string; message?: string; topic?: string };
+            if (m.event === 'message' && typeof m.message === 'string') await traiter(m.message, m.topic);
           }
         })
         .catch(() => {});

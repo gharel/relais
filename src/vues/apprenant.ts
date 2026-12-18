@@ -1,19 +1,26 @@
 /**
- * La salle de l'apprenant : les contenus du formateur, en direct, du plus récent au plus ancien.
+ * La salle de l'apprenant : les contenus, en direct, du plus récent au plus ancien, et l'envoi d'un
+ * texte, d'un lien ou de documents à toute la salle ou au formateur seulement (selon son réglage).
  * La salle est gardée sur l'appareil jusqu'à minuit, et la connexion maintenue toute la journée.
  */
-import { afficher, h } from '../dom';
-import { ecrireApprenant, lireApprenant, minuitSuivant, type SalleApprenant } from '../memoire';
-import type { Etat } from '../modele';
+import { ABANDON, DELAIS_RENVOI, LIBELLE_SORT, type Destinataire, type Envoi } from '../boite';
+import { chiffrerPour } from '../chiffre';
+import { afficher, h, heure } from '../dom';
+import { preparerFichier } from '../fichiers';
+import { appareil, ecrireApprenant, ecrirePrenom, lireApprenant, lirePrenom, minuitSuivant, type EnvoiGarde, type SalleApprenant } from '../memoire';
+import { deviner, MAX_CARACTERES, MAX_PRENOM, nettoyerPrenom, nouvelId, preparerContenu, REGLAGE_DEFAUT, type Etat } from '../modele';
 import { Salle } from '../salle';
-import { carteContenu, compteContenus, etatRelais, temoinDirect } from './communs';
+import { carteContenu, compteContenus, etatRelais, resume, temoinDirect } from './communs';
+import { zoneJoindre } from './joindre';
 
 const TITRE = 'Relais · Skazy Formation';
+const MAX_ENVOIS = 20;
 
 export function vueApprenant(code: string, changerDeSalle: () => void): () => void {
   // Salle gardée sur l'appareil : la même que la veille de minuit, ou une nouvelle.
   const gardee = lireApprenant();
-  const memoire: SalleApprenant = gardee?.code === code ? gardee : { code, expire: minuitSuivant(), etat: null, vus: [] };
+  const memoire: SalleApprenant = gardee?.code === code ? gardee : { code, expire: minuitSuivant(), etat: null, vus: [], envois: [] };
+  memoire.envois ??= [];
   ecrireApprenant(memoire);
   const vus = new Set(memoire.vus);
   /** Arrivés pendant que l'onglet était caché : comptés dans le titre et marqués « Nouveau ». */
@@ -22,8 +29,70 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
 
   const compte = h('span', { class: 'compte' });
   const flux = h('div', { class: 'flux', 'aria-live': 'polite' });
-  const alerte = h('p', { class: 'bandeau-alerte', role: 'status', hidden: true }, 'Connexion perdue. Relais se reconnecte tout seul ; les contenus déjà reçus restent là.');
+  const alerte = h('p', { class: 'bandeau-alerte', role: 'status', hidden: true }, 'Connexion perdue. Relais se reconnecte tout seul ; les contenus déjà reçus restent là.');
   const relais = etatRelais();
+
+  // Envoyer : à toute la salle ou au formateur
+  const message = h('p', { class: 'message', role: 'status' });
+  const choixTous = h('input', { type: 'radio', name: 'pour', id: 'pour-tous', value: 'tous', checked: true });
+  const choixFormateur = h('input', { type: 'radio', name: 'pour', id: 'pour-formateur', value: 'formateur' });
+  const ligneTous = h('span', { class: 'choix' }, choixTous, h('label', { for: 'pour-tous' }, 'À toute la salle'));
+  const ligneFormateur = h('span', { class: 'choix' }, choixFormateur, h('label', { for: 'pour-formateur' }, 'Au formateur'));
+  const champPrenom = h('input', { id: 'prenom', type: 'text', maxlength: MAX_PRENOM, autocomplete: 'given-name', value: lirePrenom() ?? '' });
+  const blocPrenom = h('div', { class: 'champ' }, h('label', { for: 'prenom', class: 'etiquette' }, 'Votre prénom'), champPrenom);
+  const nomActuel = h('b', {});
+  const blocNom = h(
+    'p',
+    { class: 'aide sous-nom' },
+    'Envoyé sous le nom ',
+    nomActuel,
+    ' · ',
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'lien-action',
+        onclick: () => {
+          blocNom.hidden = true;
+          blocPrenom.hidden = false;
+          champPrenom.focus();
+        },
+      },
+      'Modifier',
+    ),
+  );
+  const majNom = () => {
+    const p = lirePrenom();
+    nomActuel.textContent = p ?? '';
+    blocNom.hidden = !p;
+    blocPrenom.hidden = !!p;
+  };
+  majNom();
+  const saisie = h('textarea', { id: 'envoi-saisie', rows: 3, maxlength: MAX_CARACTERES, 'aria-describedby': 'envoi-mention' });
+  const etiquetteSaisie = h('label', { for: 'envoi-saisie', class: 'etiquette' }, 'Un texte, un lien ou du code');
+  const joindre = zoneJoindre('envoi-joindre', (m) => (message.textContent = m), () => {
+    etiquetteSaisie.textContent = joindre.fichiers().length ? 'Une légende (facultative)' : 'Un texte, un lien ou du code';
+  });
+  const mention = h('p', { id: 'envoi-mention', class: 'aide' });
+  const boutonEnvoyer = h('button', { type: 'button', class: 'bouton' }, 'Envoyer');
+  const mesEnvois = h('ol', { class: 'mes-envois', 'aria-label': 'Mes envois' });
+  const fermes = h('p', { class: 'aide', hidden: true }, 'Le formateur n’accepte pas d’envois pour l’instant.');
+  const formulaire = h(
+    'div',
+    { class: 'composer' },
+    h('fieldset', { class: 'destinataire' }, h('legend', { class: 'etiquette' }, 'Destinataire'), ligneTous, ligneFormateur),
+    blocPrenom,
+    blocNom,
+    etiquetteSaisie,
+    saisie,
+    joindre.pastilles,
+    h('div', { class: 'envoi' }, boutonEnvoyer, joindre.bouton),
+    mention,
+    message,
+  );
+  const panneauEnvoi = h('section', { class: 'panneau panneau-envoi', 'aria-labelledby': 'titre-envoi' }, h('h2', { id: 'titre-envoi' }, 'Envoyer quelque chose'), fermes, formulaire, mesEnvois);
+  joindre.brancher(panneauEnvoi, saisie);
+
   afficher(
     h(
       'div',
@@ -32,11 +101,12 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
       h(
         'aside',
         { class: 'colonne-cote' },
+        panneauEnvoi,
         h(
           'div',
           { class: 'panneau' },
           h('h2', {}, 'Pour toute la journée'),
-          h('p', {}, 'Salle mémorisée jusqu’à minuit sur cet appareil : rouvrez Relais, sans code. Laissez l’onglet ouvert, tout arrive ici, même après une mise en veille.'),
+          h('p', {}, 'Salle mémorisée jusqu’à minuit sur cet appareil : rouvrez Relais, sans code. Laissez l’onglet ouvert, tout arrive ici, même après une mise en veille.'),
           h('button', { type: 'button', class: 'bouton bouton--doux bouton--petit', onclick: changerDeSalle }, 'Changer de salle'),
         ),
         h('div', { class: 'panneau' }, h('h2', {}, 'Relais réseau'), relais.bloc),
@@ -48,8 +118,170 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     document.title = (nonVus.size ? `(${nonVus.size}) ` : '') + TITRE;
   };
   const visible = () => document.visibilityState === 'visible';
+  const sauver = () => ecrireApprenant(memoire);
+
+  /** Ce que le formateur permet, et la mention sous le bouton. */
+  const majEnvoi = () => {
+    const etat = memoire.etat;
+    const reglage = etat?.envois ?? REGLAGE_DEFAUT;
+    const ferme = !etat || !!etat.ferme || reglage === 'ferme';
+    fermes.hidden = !ferme || !etat || !!etat.ferme;
+    formulaire.hidden = ferme;
+    panneauEnvoi.hidden = !!etat?.ferme;
+    ligneTous.hidden = reglage === 'formateur';
+    ligneFormateur.hidden = !etat?.cle;
+    if (ligneTous.hidden) choixFormateur.checked = true;
+    if (ligneFormateur.hidden) choixTous.checked = true;
+    const pour: Destinataire = choixFormateur.checked ? 'formateur' : 'tous';
+    mention.textContent =
+      pour === 'formateur'
+        ? 'Lisible par le formateur seulement.'
+        : reglage === 'valides'
+          ? 'Visible par toute personne qui a le code. Le formateur validera avant publication.'
+          : 'Visible par toute personne qui a le code.';
+  };
+  choixTous.addEventListener('change', majEnvoi);
+  choixFormateur.addEventListener('change', majEnvoi);
+
+  const rendreEnvois = () => {
+    const envois = memoire.envois ?? [];
+    mesEnvois.hidden = !envois.length;
+    mesEnvois.replaceChildren(
+      ...envois.map((e) =>
+        h(
+          'li',
+          { class: `envoi-${e.sort ?? 'envoi'}` },
+          h('span', { class: 't' }, e.resume),
+          h('small', {}, `${e.pour === 'formateur' ? 'Au formateur' : 'À la salle'} · ${heure(e.h)} · `, h('b', {}, LIBELLE_SORT[e.sort ?? 'envoi'])),
+          e.sort === 'perdu' &&
+            e.texte &&
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'lien-action',
+                onclick: () => {
+                  e.sort = undefined;
+                  e.h = Date.now();
+                  e.n = 0;
+                  salle.deposer(e.texte!);
+                  sauver();
+                  rendreEnvois();
+                },
+              },
+              'Réessayer',
+            ),
+        ),
+      ),
+    );
+  };
+
+  /** Lit le sort des envois dans les accusés du formateur. */
+  const majSorts = (etat: Etat) => {
+    let change = false;
+    for (const e of memoire.envois ?? []) {
+      const a = etat.accuses?.find((x) => x.id === e.id);
+      if (a && a.s !== e.sort) {
+        e.sort = a.s;
+        // Plus besoin de renvoyer : le formateur l'a traité.
+        delete e.texte;
+        change = true;
+      }
+    }
+    if (change) {
+      sauver();
+      rendreEnvois();
+    }
+  };
+
+  let envoiEnCours = false;
+  const envoyer = async () => {
+    if (envoiEnCours) return;
+    const etat = memoire.etat;
+    const pour: Destinataire = choixFormateur.checked ? 'formateur' : 'tous';
+    const prenom = blocPrenom.hidden ? lirePrenom() : nettoyerPrenom(champPrenom.value);
+    if (!prenom) {
+      message.textContent = 'Indiquez d’abord votre prénom.';
+      blocPrenom.hidden = false;
+      champPrenom.focus();
+      return;
+    }
+    const t = saisie.value.trim();
+    const choisis = joindre.fichiers();
+    if (!t && !choisis.length) {
+      message.textContent = 'Écrivez d’abord un texte ou un lien, ou joignez des documents.';
+      saisie.focus();
+      return;
+    }
+    if (!etat || (pour === 'formateur' && !etat.cle)) {
+      message.textContent = 'Le formateur n’est pas encore joignable. Réessayez dans un instant.';
+      return;
+    }
+    envoiEnCours = true;
+    boutonEnvoyer.disabled = true;
+    joindre.activer(false);
+    try {
+      ecrirePrenom(prenom);
+      majNom();
+      const parts = choisis.map(() => 0);
+      const progres = () => (message.textContent = `Dépôt… ${Math.round((parts.reduce((a, b) => a + b, 0) / Math.max(1, choisis.length)) * 100)} %`);
+      if (choisis.length) progres();
+      const docs = await Promise.all(
+        choisis.map(async (f, i) => (await preparerFichier(code, f, (x) => ((parts[i] = x), progres()))).fiche),
+      );
+      const contenu = preparerContenu(t, deviner(t), { docs, de: prenom });
+      const corps = { de: prenom, contenu };
+      const envoi: Envoi = { app: 'relais', v: 2, code, id: nouvelId(), ap: appareil(), pour, h: Date.now() };
+      if (pour === 'tous') envoi.corps = corps;
+      else envoi.x = await chiffrerPour(etat.cle!, JSON.stringify(corps));
+      const texte = JSON.stringify(envoi);
+      salle.deposer(texte);
+      const garde: EnvoiGarde = { id: envoi.id, pour, resume: resume(contenu), h: Date.now(), n: 0, texte };
+      memoire.envois = [garde, ...(memoire.envois ?? [])].slice(0, MAX_ENVOIS);
+      sauver();
+      rendreEnvois();
+      saisie.value = '';
+      joindre.vider();
+      message.textContent = pour === 'formateur' ? 'Envoyé au formateur.' : 'Envoyé.';
+    } catch (e) {
+      message.textContent = (e as Error).message;
+    } finally {
+      envoiEnCours = false;
+      boutonEnvoyer.disabled = false;
+      joindre.activer(true);
+    }
+  };
+  boutonEnvoyer.addEventListener('click', () => void envoyer());
+  saisie.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+      ev.preventDefault();
+      void envoyer();
+    }
+  });
+
+  /** Renvoie les envois sans accusé (10 s, 30 s, 1 min, puis chaque minute), 10 min au plus. */
+  const renvoyer = () => {
+    const maintenant = Date.now();
+    let change = false;
+    for (const e of memoire.envois ?? []) {
+      if (e.sort) continue;
+      if (maintenant - e.h > ABANDON || !e.texte) {
+        e.sort = 'perdu';
+        change = true;
+      } else if (e.n < DELAIS_RENVOI.length && maintenant - e.h >= DELAIS_RENVOI[e.n]) {
+        e.n++;
+        salle.deposer(e.texte);
+        change = true;
+      }
+    }
+    if (change) {
+      sauver();
+      rendreEnvois();
+    }
+  };
 
   const rendre = (etat: Etat | null, nouveaux: Set<string>) => {
+    majEnvoi();
     if (etat?.ferme) {
       flux.replaceChildren(
         h(
@@ -72,6 +304,7 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   };
 
   const recevoir = (etat: Etat) => {
+    const avant = memoire.etat;
     const nouveaux = new Set<string>();
     if (!premier) for (const c of etat.contenus) if (!vus.has(c.id)) nouveaux.add(c.id);
     premier = false;
@@ -83,8 +316,12 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     memoire.etat = etat;
     memoire.vus = [...actuels];
     if (etat.ferme) ecrireApprenant(null);
-    else ecrireApprenant(memoire);
-    rendre(etat, nouveaux);
+    else sauver();
+    majSorts(etat);
+    // Un état qui ne change que les accusés ou les sources ne refait pas les cartes (téléchargement en cours, aperçu ouvert).
+    const memesCartes = avant && !avant.ferme === !etat.ferme && JSON.stringify(avant.contenus.map((c) => [c.id, c.docs?.map((f) => f.src)])) === JSON.stringify(etat.contenus.map((c) => [c.id, c.docs?.map((f) => f.src)]));
+    if (memesCartes && !nouveaux.size) majEnvoi();
+    else rendre(etat, nouveaux);
     titre();
   };
 
@@ -99,8 +336,10 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   });
   if (memoire.etat) salle.amorcer(memoire.etat);
   rendre(memoire.etat, new Set());
+  rendreEnvois();
   relais.maj(salle);
   temoin = temoinDirect(salle, (coupe) => (alerte.hidden = !coupe));
+  const minuteurRenvoi = window.setInterval(renvoyer, 2000);
 
   // Retour sur l'onglet, sortie de veille, retour du réseau : relecture complète de l'état.
   let effacement: number | undefined;
@@ -126,6 +365,7 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     removeEventListener('pageshow', reveil);
     removeEventListener('online', reveil);
     window.clearTimeout(effacement);
+    window.clearInterval(minuteurRenvoi);
     temoin?.arret();
     salle.fermer();
     document.title = TITRE;

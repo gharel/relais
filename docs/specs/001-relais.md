@@ -87,7 +87,7 @@ Accès par le mot de passe de l’animateur (le même que Quiz et Mini-jeux).
 
 ## Hors périmètre
 
-Fichiers et images lourdes, chemin inverse apprenant → formateur, comptes, historique sur plusieurs appareils du formateur, Bluetooth, AirDrop, notifications push, mode sans internet, domaine payant. Une puce NFC contenant l’URL de la salle fonctionne sans rien coder : simple conseil d’usage.
+Fichiers et images lourdes, chemin inverse apprenant → formateur (repris par la spec 002), comptes, historique sur plusieurs appareils du formateur, Bluetooth, AirDrop, notifications push, mode sans internet, domaine payant. Une puce NFC contenant l’URL de la salle fonctionne sans rien coder : simple conseil d’usage.
 
 ## Critères d’acceptation
 

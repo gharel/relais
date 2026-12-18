@@ -1,6 +1,6 @@
 # 002 : documents, et envois des apprenants
 
-**Statut** : validée le 18 décembre 2026 (réglage par défaut « À la salle après validation », prénom libre, liste de types autorisés). Version visée : 1.1.0.
+**Statut** : validée le 18 décembre 2026 (réglage par défaut « À la salle après validation », prénom libre, liste de types autorisés). Codée et publiée en 1.1.0 le 18 décembre 2026.
 
 ## Besoin
 

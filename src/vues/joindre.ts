@@ -19,7 +19,7 @@ export interface Joindre {
 
 const deuxChiffres = (n: number) => String(n).padStart(2, '0');
 
-export function zoneJoindre(id: string, signaler: (message: string) => void, change: () => void = () => {}): Joindre {
+export function zoneJoindre(id: string, signaler: (message: string) => void, change: () => void = () => {}, libelle = 'Joindre des documents'): Joindre {
   let choisis: File[] = [];
   const entree = h('input', {
     id,
@@ -28,7 +28,7 @@ export function zoneJoindre(id: string, signaler: (message: string) => void, cha
     class: 'fichier-cache',
     accept: EXTENSIONS.map((e) => `.${e}`).join(','),
   });
-  const etiquette = h('label', { for: id, class: 'bouton bouton--doux joindre' }, 'Joindre des documents');
+  const etiquette = h('label', { for: id, class: 'bouton bouton--doux joindre' }, libelle);
   const pastilles = h('ul', { class: 'pastilles', 'aria-label': 'Documents joints' });
 
   const rendre = () => {

@@ -74,3 +74,19 @@ L’analyse de la 1.2.0 (captures de 360 à 1 920 px, clair et sombre) a relevé
 - Deux apprenants ouverts : le formateur lit « 2 appareils connectés ». Un apprenant fermé disparaît du compte en 90 s au plus (fait vérifié dans les tests en raccourcissant les délais).
 - Projection pendant un partage : la mention s’affiche ; elle disparaît à l’arrêt.
 - Toutes les vues de 360 à 1 920 px, en clair et en sombre : pas de défilement horizontal, aucune violation axe-core.
+
+## Révision 1.3.2 : colonnes latérales plus courtes
+
+Les colonnes latérales faisaient environ 1 000 px de haut, pour 700 px visibles sur un portable : leur bas ne s’atteignait qu’en fin de page.
+
+- **Formateur** :
+  - « Ma salle » et le nombre d’appareils connectés sur une ligne ;
+  - QR code plus petit (la projection garde le grand) ;
+  - aperçu du partage plus bas ;
+  - l’état des relais et « Fermer la salle » sur une même ligne en pied de carte ;
+  - « Le même code sert d’une séance à l’autre » passe en infobulle du code.
+- **Apprenant** :
+  - les choix de destinataire sur une ligne ;
+  - « Joindre » et « Envoyer » côte à côte ;
+  - « Mes envois » montre les trois derniers, les autres avec « Voir les N autres ».
+- **Sur ordinateur**, une colonne plus haute que la fenêtre défile seule, sans attendre la fin de la page.

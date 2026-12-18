@@ -8,7 +8,7 @@ Relais fait arriver un lien, un texte, un extrait de code ou des documents sur l
 
 Outil de Skazy Formation, rangé dans les **Outils généraux** de https://gharel.github.io/pro/ (couleur rose). Publication : https://gharel.github.io/relais/ (GitHub Pages).
 
-État : **1.3.1 publiée le 18 décembre 2026** (specs `docs/specs/001-relais.md`, `002-documents-et-envois.md`, `003-partage-ecran.md` et `004-retouches-et-presence.md` codées). Espace formateur : `#formateur`. Maquettes d’origine : `maquette/index.html` (téléphone, formateur, projection), `maquette/web.html` (PC de l’apprenant), `maquette/icones.html` (icône retenue : B, l’avion en papier).
+État : **1.3.2 publiée le 18 décembre 2026** (specs `docs/specs/001-relais.md`, `002-documents-et-envois.md`, `003-partage-ecran.md` et `004-retouches-et-presence.md` codées). Espace formateur : `#formateur`. Maquettes d’origine : `maquette/index.html` (téléphone, formateur, projection), `maquette/web.html` (PC de l’apprenant), `maquette/icones.html` (icône retenue : B, l’avion en papier).
 
 ## Pile (ADR 0001)
 

@@ -794,7 +794,7 @@ h2 {
   border: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 0 14px;
 }
 .destinataire legend {
   padding: 0;
@@ -804,7 +804,8 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 36px;
+  font-size: 15px;
   color: var(--texte-fort);
 }
 .choix[hidden] {
@@ -1118,8 +1119,8 @@ select {
 }
 .salle-carte .qr {
   width: 100%;
-  max-width: 200px;
-  margin: 4px auto 8px;
+  max-width: 136px;
+  margin: 2px auto 4px;
   display: block;
   border-radius: 10px;
 }
@@ -1287,7 +1288,7 @@ select {
 }
 .apercu-ecran {
   width: 100%;
-  max-height: 160px;
+  max-height: 96px;
   border-radius: 10px;
   background: #000;
   border: 1px solid var(--bord);
@@ -1472,8 +1473,8 @@ select {
 
 /* Spec 004 : colonne « Ma salle » en sections, appareils connectés, extraits de code, envoi flottant */
 .salle-section {
-  margin-top: 14px;
-  padding-top: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--bord);
   display: grid;
   gap: 8px;
@@ -1494,11 +1495,65 @@ select {
 .salle-section .aide {
   margin: 0;
 }
+.salle-carte__haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+.salle-carte__haut h2 {
+  margin: 0;
+}
 .presents {
-  margin: -4px 0 10px !important;
-  color: var(--texte-doux);
-  font-size: 14px;
-  font-weight: 600;
+  margin: 0 !important;
+  padding: 2px 10px;
+  border-radius: var(--pilule);
+  background: var(--primaire-pale);
+  color: var(--primaire-texte);
+  font-size: 13px;
+  font-weight: 700;
+}
+.salle-carte .gros-code {
+  font-size: 38px;
+}
+.salle-carte .boutons {
+  margin: 8px 0 0;
+}
+.salle-carte .bloc-ecran .aide {
+  font-size: 13px;
+}
+.salle-carte__pied {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--bord);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.salle-carte__pied .relais-etat {
+  flex: 1 1 auto;
+  padding-top: 0;
+  border-top: 0;
+}
+.salle-carte__pied .relais-etat summary {
+  justify-content: flex-start;
+}
+.salle-carte__pied .relais-etat[open] {
+  flex-basis: 100%;
+}
+/* Colonnes latérales collantes : si elles dépassent la hauteur de la fenêtre, elles défilent seules. */
+@media (min-width: 901px) {
+  .salle-carte,
+  .colonne-cote {
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }
 .envoyes .t--code {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -1553,4 +1608,12 @@ select {
   .ecran-plein__boutons .bouton {
     background: rgba(51, 51, 51, 0.85);
   }
+}
+.panneau-envoi .aide {
+  margin: 0;
+  font-size: 13px;
+}
+.bloc-mes-envois > .lien-action {
+  margin-top: 4px;
+  padding-left: 0;
 }

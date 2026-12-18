@@ -165,13 +165,23 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   majNom();
   const saisie = h('textarea', { id: 'envoi-saisie', rows: 3, maxlength: MAX_CARACTERES, 'aria-describedby': 'envoi-mention' });
   const etiquetteSaisie = h('label', { for: 'envoi-saisie', class: 'etiquette' }, 'Un texte, un lien ou du code');
-  const joindre = zoneJoindre('envoi-joindre', (m) => (message.textContent = m), () => {
-    etiquetteSaisie.textContent = joindre.fichiers().length ? 'Une légende (facultative)' : 'Un texte, un lien ou du code';
-  });
+  const joindre = zoneJoindre(
+    'envoi-joindre',
+    (m) => (message.textContent = m),
+    () => {
+      etiquetteSaisie.textContent = joindre.fichiers().length ? 'Une légende (facultative)' : 'Un texte, un lien ou du code';
+    },
+    'Joindre',
+  );
   const mention = h('p', { id: 'envoi-mention', class: 'aide' });
   const boutonEnvoyer = h('button', { type: 'button', class: 'bouton' }, 'Envoyer');
   const mesEnvois = h('ol', { class: 'mes-envois', 'aria-labelledby': 'titre-mes-envois' });
-  const blocMesEnvois = h('div', { class: 'bloc-mes-envois', hidden: true }, h('h3', { id: 'titre-mes-envois' }, 'Mes envois'), mesEnvois);
+  /** Les 3 derniers envois ; les autres sur demande, pour garder la colonne courte. */
+  const VISIBLES = 3;
+  let tousEnvois = false;
+  const boutonTous = h('button', { type: 'button', class: 'lien-action', 'aria-controls': 'liste-mes-envois', onclick: () => ((tousEnvois = !tousEnvois), rendreEnvois()) });
+  mesEnvois.id = 'liste-mes-envois';
+  const blocMesEnvois = h('div', { class: 'bloc-mes-envois', hidden: true }, h('h3', { id: 'titre-mes-envois' }, 'Mes envois'), mesEnvois, boutonTous);
   const fermes = h('p', { class: 'aide', hidden: true }, 'Le formateur n’accepte pas d’envois pour l’instant.');
   const formulaire = h(
     'div',
@@ -271,8 +281,12 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   const rendreEnvois = () => {
     const envois = memoire.envois ?? [];
     blocMesEnvois.hidden = !envois.length;
+    boutonTous.hidden = envois.length <= VISIBLES;
+    const reste = envois.length - VISIBLES;
+    boutonTous.textContent = tousEnvois ? 'Voir moins' : reste > 1 ? `Voir les ${reste} autres` : 'Voir l’autre envoi';
+    boutonTous.setAttribute('aria-expanded', String(tousEnvois));
     mesEnvois.replaceChildren(
-      ...envois.map((e) =>
+      ...(tousEnvois ? envois : envois.slice(0, VISIBLES)).map((e) =>
         h(
           'li',
           { class: `envoi-${e.sort ?? 'envoi'}` },

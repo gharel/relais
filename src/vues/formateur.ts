@@ -465,15 +465,15 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     }
     if (!partage) {
       blocEcran.replaceChildren(
-        h('button', { type: 'button', class: 'bouton bouton--doux', onclick: () => void partager() }, 'Partager mon écran'),
-        h('p', { class: 'aide', role: 'status' }, etatPartage || 'Tout ce qui est partagé est visible par qui a le code. Partagez une fenêtre plutôt que l’écran entier.'),
+        h('button', { type: 'button', class: 'bouton bouton--doux bouton--petit', onclick: () => void partager() }, 'Partager mon écran'),
+        h('p', { class: 'aide', role: 'status' }, etatPartage || 'Visible par qui a le code. Partagez plutôt une fenêtre que l’écran entier.'),
       );
       return;
     }
     blocEcran.replaceChildren(
       partage.video,
       h('p', { class: 'aide', role: 'status' }, etatPartage || 'Écran partagé · en attente de la première image'),
-      h('button', { type: 'button', class: 'bouton', onclick: arreterPartage }, 'Arrêter le partage'),
+      h('button', { type: 'button', class: 'bouton bouton--petit', onclick: arreterPartage }, 'Arrêter le partage'),
     );
   };
   const partager = async () => {
@@ -553,20 +553,17 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
       h(
         'aside',
         { class: 'panneau salle-carte' },
-        h('h2', {}, 'Ma salle'),
+        h('div', { class: 'salle-carte__haut' }, h('h2', {}, 'Ma salle'), presents),
         qrCode(adresse, `QR code de la salle ${code}`),
-        h('p', { class: 'gros-code', 'aria-label': `Code ${code.split('').join(' ')}` }, code),
+        h('p', { class: 'gros-code', 'aria-label': `Code ${code.split('').join(' ')}`, title: 'Le même code sert d’une séance à l’autre, tant que la salle n’est pas fermée.' }, code),
         h('p', { class: 'adresse' }, adresseCourte(adresse)),
-        presents,
         h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton', onclick: projeter }, 'Projeter'), boutonCopier(() => adresse, 'bouton bouton--doux')),
         h('section', { class: 'salle-section', 'aria-labelledby': 'titre-partage' }, h('h3', { id: 'titre-partage' }, 'Partage d’écran'), blocEcran),
         h('section', { class: 'salle-section reglage' }, h('h3', {}, h('label', { for: 'reglage-envois' }, 'Envois des apprenants')), choixReglage),
         h(
-          'section',
-          { class: 'salle-section', 'aria-labelledby': 'titre-reseau' },
-          h('h3', { id: 'titre-reseau' }, 'Réseau'),
+          'div',
+          { class: 'salle-carte__pied' },
           relais.bloc,
-          h('p', { class: 'aide' }, 'Le même code sert d’une séance à l’autre, tant que la salle n’est pas fermée.'),
           h(
             'button',
             {

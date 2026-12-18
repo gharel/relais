@@ -214,3 +214,29 @@ for (const [largeur, hauteur] of [
     expect(Math.max(r.l / largeur, r.h / hauteur)).toBeGreaterThan(0.95);
   });
 }
+
+test('colonnes latérales : tiennent dans la fenêtre, « Mes envois » limité à trois', async ({ context, page }) => {
+  test.setTimeout(90_000);
+  await preparer(context);
+  const code = await ouvrirFormateur(page);
+  const lea = await apprenant(context, code, 'lea1');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await lea.setViewportSize({ width: 1280, height: 800 });
+  // Colonne du formateur au repos : entière à l'écran, sans défilement.
+  const carte = await page.locator('.salle-carte').evaluate((e) => ({ h: e.scrollHeight, bas: e.getBoundingClientRect().bottom }));
+  expect(carte.bas).toBeLessThanOrEqual(800);
+  expect(carte.h).toBeLessThan(700);
+  await lea.getByLabel('Votre prénom').fill('Léa');
+  for (const t of ['un', 'deux', 'trois', 'quatre']) {
+    await lea.locator('#envoi-saisie').fill(`Envoi ${t}`);
+    await lea.locator('.panneau-envoi').getByRole('button', { name: 'Envoyer', exact: true }).click();
+    await expect(lea.locator('.mes-envois li').first()).toContainText(`Envoi ${t}`, { timeout: 15_000 });
+    // Débit : un envoi toutes les 10 s.
+    if (t !== 'quatre') await lea.waitForTimeout(10_200);
+  }
+  await expect(lea.locator('.mes-envois li')).toHaveCount(3);
+  await lea.getByRole('button', { name: 'Voir l’autre envoi' }).click();
+  await expect(lea.locator('.mes-envois li')).toHaveCount(4);
+  await lea.getByRole('button', { name: 'Voir moins' }).click();
+  await expect(lea.locator('.mes-envois li')).toHaveCount(3);
+});

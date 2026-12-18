@@ -188,3 +188,29 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 }
+
+for (const [largeur, hauteur] of [
+  [844, 390],
+  [390, 844],
+] as const) {
+  test(`écran agrandi sur téléphone (${largeur}×${hauteur}) : l’image remplit l’écran sans déborder`, async ({ context, page }) => {
+    await preparer(context);
+    const code = await ouvrirFormateur(page);
+    const eleve = await apprenant(context, code, 'ap1');
+    // Avant le plein écran : le navigateur refuse de redimensionner une fenêtre en plein écran.
+    await eleve.setViewportSize({ width: largeur, height: hauteur });
+    await page.getByRole('button', { name: 'Partager mon écran' }).click();
+    await eleve.locator('.ecran__image').click({ timeout: 8000 });
+    const img = eleve.locator('.ecran-plein img');
+    await expect(img).toBeVisible();
+    // Image 16:9 ajustée : elle touche les bords en largeur ou en hauteur, et tient dans l'écran.
+    const r = await img.evaluate((i: HTMLImageElement) => {
+      const b = i.getBoundingClientRect();
+      const echelle = Math.min(b.width / i.naturalWidth, b.height / i.naturalHeight);
+      return { bas: b.bottom, droite: b.right, l: i.naturalWidth * echelle, h: i.naturalHeight * echelle };
+    });
+    expect(r.bas).toBeLessThanOrEqual(hauteur + 1);
+    expect(r.droite).toBeLessThanOrEqual(largeur + 1);
+    expect(Math.max(r.l / largeur, r.h / hauteur)).toBeGreaterThan(0.95);
+  });
+}

@@ -9,9 +9,10 @@ import { decider, Debit, SORT_DECISION, validerCorps, validerEnvoi, type Corps }
 import { partagePossible, PartageEcran } from '../capture';
 import { dechiffrerFichier, dechiffrerPourMoi, exporterPublique, nouvellePaire } from '../chiffre';
 import { garderFichier, garderPaire, idsFichiers, lireFichier, lirePaire, oublierFichier, oublierPaire } from '../coffre';
-import { afficher, boutonCopier, h, heure, heureSecondes } from '../dom';
+import { afficher, boutonCopier, h, heure, heureSecondes, icone } from '../dom';
 import { adresseApercu, apercu, AVANCE_REDEPOT, deposer, deposerEnCache, obtenir, preparerFichier, tailleLisible, telechargerChiffre, type Progres } from '../fichiers';
 import { ecrireFormateur, lireFormateur, type Recu, type SalleFormateur } from '../memoire';
+import { delaisPresence, lirePresence, MAX_PRESENTS } from '../presence';
 import {
   accuser,
   ajouterContenu,
@@ -186,7 +187,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
   const choixType = h(
     'select',
     { id: 'type', 'aria-label': 'Type du contenu' },
-    h('option', { value: 'auto' }, 'Type deviné'),
+    h('option', { value: 'auto' }, 'Type : automatique'),
     h('option', { value: 'lien' }, 'Lien'),
     h('option', { value: 'texte' }, 'Texte'),
     h('option', { value: 'code' }, 'Code'),
@@ -200,7 +201,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     const docs = joindre.fichiers().length;
     compteur.textContent = `${saisie.value.length} / ${MAX_CARACTERES}`;
     choixType.hidden = docs > 0;
-    choixType.options[0].textContent = t ? `Type deviné : ${NOM_TYPE[deviner(t)].toLowerCase()}` : 'Type deviné';
+    choixType.options[0].textContent = t ? `Type : ${NOM_TYPE[deviner(t)].toLowerCase()} (automatique)` : 'Type : automatique';
     etiquetteSaisie.textContent = docs ? 'Une légende pour les documents (facultative)' : 'Un lien, un texte ou un extrait de code';
   };
   const etiquetteSaisie = h('label', { for: 'saisie', class: 'etiquette' }, 'Un lien, un texte ou un extrait de code');
@@ -283,7 +284,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
       type: 'button',
       class: 'lien-action',
       onclick: () => {
-        if (confirm('Effacer tous les contenus de la salle, chez tous les apprenants ?')) {
+        if (confirm('Effacer tous les contenus de la salle, chez tous les apprenants ?')) {
           publier(toutEffacer(mien));
           void nettoyerCoffre();
         }
@@ -301,7 +302,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     blocAttente.hidden = !attente.length;
     blocAttente.replaceChildren(
       h('div', { class: 'titre-liste titre-liste--haut' }, h('h2', { id: 'titre-attente' }, 'À valider'), h('span', { class: 'badge' }, String(attente.length))),
-      h('p', { class: 'aide' }, 'Envois des apprenants pour toute la salle : rien n’est publié sans votre accord.'),
+      h('p', { class: 'aide' }, 'Envois des apprenants pour toute la salle : rien n’est publié sans votre accord.'),
       h(
         'div',
         { class: 'flux' },
@@ -309,28 +310,14 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
           carteContenu(r.contenu, {
             nonVu: nonVus.has(r.id),
             charger,
+            discret: true,
             actions: [
               h(
                 'button',
                 {
                   type: 'button',
-                  class: 'bouton bouton--petit',
-                  'aria-label': `Publier : ${resume(r.contenu).slice(0, 60)}`,
-                  onclick: () => {
-                    attente = retirer(attente, r.id);
-                    nonVus.delete(r.id);
-                    publier(accuser(ajouterContenu(mien, { ...r.contenu, id: nouvelId(), h: Date.now() }).etat, r.id, 'p'));
-                    void entretenir();
-                  },
-                },
-                'Publier',
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  class: 'bouton bouton--doux bouton--petit',
-                  'aria-label': `Refuser : ${resume(r.contenu).slice(0, 60)}`,
+                  class: 'bouton bouton--contour bouton--petit',
+                  'aria-label': `Refuser : ${resume(r.contenu).slice(0, 60)}`,
                   onclick: () => {
                     attente = retirer(attente, r.id);
                     nonVus.delete(r.id);
@@ -340,6 +327,21 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
                 },
                 'Refuser',
               ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'bouton bouton--petit',
+                  'aria-label': `Publier : ${resume(r.contenu).slice(0, 60)}`,
+                  onclick: () => {
+                    attente = retirer(attente, r.id);
+                    nonVus.delete(r.id);
+                    publier(accuser(ajouterContenu(mien, { ...r.contenu, id: nouvelId(), h: Date.now() }).etat, r.id, 'p'));
+                    void entretenir();
+                  },
+                },
+                'Publier',
+              ),
             ],
           }),
         ),
@@ -348,7 +350,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     blocRecus.hidden = !recus.length;
     blocRecus.replaceChildren(
       h('div', { class: 'titre-liste titre-liste--haut' }, h('h2', { id: 'titre-recus' }, 'Reçus'), h('span', { class: 'badge' }, String(recus.length))),
-      h('p', { class: 'aide' }, 'Envoyés pour vous seul : gardés sur cet appareil, jamais publiés sans votre accord.'),
+      h('p', { class: 'aide' }, 'Envoyés pour vous seul : gardés sur cet appareil, jamais publiés sans votre accord.'),
       h(
         'div',
         { class: 'flux' },
@@ -361,22 +363,8 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
                 'button',
                 {
                   type: 'button',
-                  class: 'bouton bouton--doux bouton--petit',
-                  'aria-label': `Partager avec la salle : ${resume(r.contenu).slice(0, 60)}`,
-                  onclick: (ev) => {
-                    publier(ajouterContenu(mien, { ...r.contenu, id: nouvelId(), h: Date.now() }).etat);
-                    void entretenir();
-                    (ev.currentTarget as HTMLButtonElement).textContent = 'Partagé';
-                  },
-                },
-                'Partager avec la salle',
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
                   class: 'lien-action',
-                  'aria-label': `Supprimer le reçu : ${resume(r.contenu).slice(0, 60)}`,
+                  'aria-label': `Supprimer le reçu : ${resume(r.contenu).slice(0, 60)}`,
                   onclick: () => {
                     recus = retirer(recus, r.id);
                     nonVus.delete(r.id);
@@ -387,6 +375,20 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
                 },
                 'Supprimer',
               ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'bouton bouton--doux bouton--petit',
+                  'aria-label': `Partager avec la salle : ${resume(r.contenu).slice(0, 60)}`,
+                  onclick: (ev) => {
+                    publier(ajouterContenu(mien, { ...r.contenu, id: nouvelId(), h: Date.now() }).etat);
+                    void entretenir();
+                    (ev.currentTarget as HTMLButtonElement).textContent = 'Partagé';
+                  },
+                },
+                'Partager avec la salle',
+              ),
             ],
           }),
         ),
@@ -394,16 +396,23 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     );
   };
 
+  /** Titre de l'onglet : les envois à valider, plus les reçus arrivés pendant que l'onglet était caché. */
   const titre = () => {
-    document.title = (nonVus.size ? `(${nonVus.size}) ` : '') + TITRE;
+    const n = attente.length + recus.filter((r) => nonVus.has(r.id)).length;
+    document.title = (n ? `(${n}) ` : '') + TITRE;
   };
+
+  /** Ligne de la liste : le texte, ou les deux premières lignes d'un extrait de code. */
+  const texteLigne = (c: Contenu) => (c.type === 'code' ? c.t.split('\n').slice(0, 2).join('\n') : resume(c));
+  const boutonIcone = (nom: string, aide: string, id: string, action: () => void) =>
+    h('button', { type: 'button', class: 'bouton-icone bouton-icone--petit', 'aria-label': nom, title: aide, onclick: action }, icone(id, 15));
 
   const rendre = () => {
     compte.textContent = compteContenus(mien.contenus.length);
     effacerTout.hidden = !mien.contenus.length;
     const taille = tailleDocuments(mien);
     jauge.hidden = !taille;
-    jauge.textContent = `Documents en ligne : ${tailleLisible(taille)} sur ${tailleLisible(MAX_TAILLE_SALLE)}`;
+    jauge.textContent = `Documents en ligne : ${tailleLisible(taille)} sur ${tailleLisible(MAX_TAILLE_SALLE)}`;
     choixReglage.value = mien.envois ?? REGLAGE_DEFAUT;
     rendreBoite();
     titre();
@@ -419,26 +428,16 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
           {},
           h('span', { class: 'badge' }, nomType(c)),
           c.de && h('span', { class: 'auteur' }, c.de),
-          h('span', { class: 't', title: c.type === 'documents' ? r : c.t }, r),
+          h('span', { class: `t${c.type === 'code' ? ' t--code' : ''}`, title: c.type === 'documents' ? r : c.t }, texteLigne(c)),
           h('time', { class: 'heure' }, heure(c.h)),
           h(
             'span',
             { class: 'actions' },
-            i > 0 &&
-              h('button', { type: 'button', class: 'lien-action', 'aria-label': `Renvoyer en haut : ${r.slice(0, 60)}`, onclick: () => publier(remonter(mien, c.id)) }, 'Renvoyer en haut'),
-            h(
-              'button',
-              {
-                type: 'button',
-                class: 'lien-action',
-                'aria-label': `Supprimer : ${r.slice(0, 60)}`,
-                onclick: () => {
-                  publier(supprimer(mien, c.id));
-                  void nettoyerCoffre();
-                },
-              },
-              'Supprimer',
-            ),
+            i > 0 && boutonIcone(`Renvoyer en haut : ${r.slice(0, 60)}`, 'Renvoyer en haut', 'i-arrow-up', () => publier(remonter(mien, c.id))),
+            boutonIcone(`Supprimer : ${r.slice(0, 60)}`, 'Supprimer', 'i-trash-can', () => {
+              publier(supprimer(mien, c.id));
+              void nettoyerCoffre();
+            }),
           ),
         );
       }),
@@ -461,7 +460,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
   const arreterPartage = () => partage?.arreter();
   const rendreEcran = (etatPartage = '') => {
     if (!partagePossible()) {
-      blocEcran.replaceChildren(h('p', { class: 'aide' }, 'Partage d’écran : depuis un ordinateur.'));
+      blocEcran.replaceChildren(h('p', { class: 'aide' }, 'Partage d’écran : depuis un ordinateur.'));
       return;
     }
     if (!partage) {
@@ -484,7 +483,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
         if (partage !== p) return;
         salle.publierEcran(image);
         const statut = blocEcran.querySelector('[role="status"]');
-        if (statut) statut.textContent = `Écran partagé · dernière image à ${heureSecondes(image.n)} (${tailleLisible(image.octets.length)})`;
+        if (statut) statut.textContent = `Écran partagé · dernière image à ${heureSecondes(image.n)}`;
       },
       onFin: () => {
         if (partage !== p) return;
@@ -506,6 +505,24 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
   };
   rendreEcran();
 
+  // Apprenants connectés (spec 004) : identifiants d'appareils vus depuis 90 s.
+  const presence = new Map<string, number>();
+  const presents = h('p', { class: 'presents' });
+  const majPresents = () => {
+    const limite = Date.now() - delaisPresence().fenetre;
+    for (const [ap, t] of presence) if (t < limite) presence.delete(ap);
+    const n = presence.size;
+    presents.textContent = n ? `${n} appareil${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}` : 'Aucun appareil connecté pour l’instant';
+  };
+  const signeDeVie = (texte: string) => {
+    const ap = lirePresence(texte);
+    if (!ap || (!presence.has(ap) && presence.size >= MAX_PRESENTS)) return;
+    const nouveau = !presence.has(ap);
+    presence.set(ap, Date.now());
+    if (nouveau) majPresents();
+  };
+  majPresents();
+
   // Ma salle
   const relais = etatRelais();
   const projeter = () => ouvrirProjection(code, adresse, () => mien, charger);
@@ -516,19 +533,23 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     etiquetteSaisie,
     saisie,
     joindre.pastilles,
-    h('div', { class: 'envoi' }, boutonEnvoyer, joindre.bouton, choixType, compteur),
-    h('p', { id: 'saisie-aide', class: 'aide' }, 'Ctrl+Entrée envoie. Glissez des documents ici ou collez une capture d’écran. Visible par toute personne qui a le code : n’envoyez pas de mot de passe personnel.'),
+    h('div', { class: 'envoi' }, joindre.bouton, choixType, h('span', { class: 'envoi__fin' }, compteur, boutonEnvoyer)),
+    h('p', { id: 'saisie-aide', class: 'aide' }, 'Ctrl+Entrée envoie. Glissez des documents ici ou collez une capture d’écran. Visible par toute personne qui a le code : n’envoyez pas de mot de passe personnel.'),
     message,
-    h('div', { class: 'titre-liste' }, h('h2', {}, 'Contenus de la salle'), compte, effacerTout),
+  );
+  joindre.brancher(panneauEnvoi, saisie);
+  const panneauContenus = h(
+    'section',
+    { class: 'panneau', 'aria-labelledby': 'titre-contenus' },
+    h('div', { class: 'titre-liste titre-liste--haut' }, h('h2', { id: 'titre-contenus' }, 'Contenus de la salle'), compte, effacerTout),
     jauge,
     liste,
   );
-  joindre.brancher(panneauEnvoi, saisie);
   afficher(
     h(
       'div',
       { class: 'page-formateur' },
-      h('div', { class: 'colonne-principale' }, panneauEnvoi, blocAttente, blocRecus),
+      h('div', { class: 'colonne-principale' }, panneauEnvoi, blocAttente, blocRecus, panneauContenus),
       h(
         'aside',
         { class: 'panneau salle-carte' },
@@ -536,40 +557,46 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
         qrCode(adresse, `QR code de la salle ${code}`),
         h('p', { class: 'gros-code', 'aria-label': `Code ${code.split('').join(' ')}` }, code),
         h('p', { class: 'adresse' }, adresseCourte(adresse)),
+        presents,
         h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton', onclick: projeter }, 'Projeter'), boutonCopier(() => adresse, 'bouton bouton--doux')),
-        blocEcran,
-        h('div', { class: 'reglage' }, h('label', { for: 'reglage-envois', class: 'etiquette' }, 'Envois des apprenants'), choixReglage),
-        relais.bloc,
-        h('p', { class: 'aide' }, 'Le même code sert d’une séance à l’autre, tant que la salle n’est pas fermée.'),
+        h('section', { class: 'salle-section', 'aria-labelledby': 'titre-partage' }, h('h3', { id: 'titre-partage' }, 'Partage d’écran'), blocEcran),
+        h('section', { class: 'salle-section reglage' }, h('h3', {}, h('label', { for: 'reglage-envois' }, 'Envois des apprenants')), choixReglage),
         h(
-          'button',
-          {
-            type: 'button',
-            class: 'lien-action',
-            onclick: () => {
-              if (!confirm(`Fermer la salle ${code} ? Les contenus sont effacés chez tous les apprenants et le code est libéré.`)) return;
-              arreterPartage();
-              publier(fermer(mien));
-              fermee = true;
-              ecrireFormateur(null);
-              recus = [];
-              attente = [];
-              void oublierPaire(code);
-              void nettoyerCoffre();
-              window.setTimeout(() => salle.fermer(), 4000);
-              document.title = TITRE;
-              afficher(
-                h(
-                  'section',
-                  { class: 'accueil' },
-                  h('h1', {}, 'Salle fermée'),
-                  h('p', {}, `La salle ${code} est fermée et son code libéré.`),
-                  h('button', { type: 'button', class: 'bouton', onclick: recommencer }, 'Ouvrir une nouvelle salle'),
-                ),
-              );
+          'section',
+          { class: 'salle-section', 'aria-labelledby': 'titre-reseau' },
+          h('h3', { id: 'titre-reseau' }, 'Réseau'),
+          relais.bloc,
+          h('p', { class: 'aide' }, 'Le même code sert d’une séance à l’autre, tant que la salle n’est pas fermée.'),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'lien-action',
+              onclick: () => {
+                if (!confirm(`Fermer la salle ${code} ? Les contenus sont effacés chez tous les apprenants et le code est libéré.`)) return;
+                arreterPartage();
+                publier(fermer(mien));
+                fermee = true;
+                ecrireFormateur(null);
+                recus = [];
+                attente = [];
+                void oublierPaire(code);
+                void nettoyerCoffre();
+                window.setTimeout(() => salle.fermer(), 4000);
+                document.title = TITRE;
+                afficher(
+                  h(
+                    'section',
+                    { class: 'accueil' },
+                    h('h1', {}, 'Salle fermée'),
+                    h('p', {}, `La salle ${code} est fermée et son code libéré.`),
+                    h('button', { type: 'button', class: 'bouton', onclick: recommencer }, 'Ouvrir une nouvelle salle'),
+                  ),
+                );
+              },
             },
-          },
-          'Fermer la salle',
+            'Fermer la salle',
+          ),
         ),
       ),
     ),
@@ -682,7 +709,9 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
       temoin?.maj();
     },
     onEnvoi: (texte) => void traiterEnvoi(texte),
+    onPresence: signeDeVie,
   });
+  const minuteurPresents = window.setInterval(majPresents, Math.min(5000, delaisPresence().fenetre / 4));
   // À chaque ouverture : l'état de l'appareil fait foi et répare les relais. Un partage d'écran
   // interrompu (page rechargée) est terminé.
   if (mien.ecran) {
@@ -719,6 +748,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
   return () => {
     window.clearInterval(minuteur);
     window.clearInterval(minuteurEntretien);
+    window.clearInterval(minuteurPresents);
     window.clearTimeout(effacement);
     document.removeEventListener('visibilitychange', reveil);
     removeEventListener('online', reveil);
@@ -735,8 +765,10 @@ function ouvrirProjection(code: string, adresse: string, etat: () => Etat, charg
   const precedent = document.activeElement as HTMLElement | null;
   const dernier = h('b', {});
   const image = h('div', { class: 'projection__image', hidden: true });
+  const ecranEnDirect = h('p', { class: 'projection__ecran', hidden: true }, h('span', { class: 'point-direct', 'aria-hidden': 'true' }), 'Écran partagé en direct sur les appareils');
   let montre = '';
   const majDernier = () => {
+    ecranEnDirect.hidden = !etat().ecran;
     const c = etat().contenus[0];
     dernier.textContent = c ? resume(c) : 'rien pour l’instant';
     const f = c?.docs?.find((x) => apercu(x.nom) === 'image');
@@ -768,7 +800,8 @@ function ouvrirProjection(code: string, adresse: string, etat: () => Etat, charg
       h('p', { class: 'adresse' }, adresseCourte(adresse)),
       h('p', { class: 'etape' }, `ou ${racine}, puis tapez le code`),
       h('p', { class: 'gros-code' }, code),
-      h('p', { class: 'dernier' }, 'Dernier envoi : ', dernier),
+      ecranEnDirect,
+      h('p', { class: 'dernier' }, 'Dernier envoi : ', dernier),
       image,
     ),
     fermerBouton,

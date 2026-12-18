@@ -29,6 +29,14 @@ export interface OptionsCarte {
   /** Boutons ajoutés (formateur : Publier, Refuser, Partager…). */
   actions?: Node[];
   charger?: Chargeur;
+  /** Ouvrir et Copier en boutons discrets : la carte porte une action principale (Publier). */
+  discret?: boolean;
+}
+
+/** Une adresse en morceaux, avec une coupure possible après « / . ? & = - _ » (jamais au milieu d'un mot). */
+export function avecCoupures(texte: string): (string | HTMLElement)[] {
+  const morceaux = texte.split(/(?<=[/.?&=\-_])(?![/])/);
+  return morceaux.flatMap((m, i) => (i ? [h('wbr', {}), m] : [m]));
 }
 
 /** Ligne d'un document : nom, taille, Télécharger, et Ouvrir pour les PDF et les images. */
@@ -46,7 +54,7 @@ function ligneDocument(f: Fiche, charger: Chargeur) {
       fn(clair);
     } catch (e) {
       etat.textContent =
-        (e as Error).message === 'expire' ? 'Indisponible pour l’instant : le formateur doit rouvrir Relais.' : 'Téléchargement impossible. Réessayez dans un instant.';
+        (e as Error).message === 'expire' ? 'Indisponible pour l’instant : le formateur doit rouvrir Relais.' : 'Téléchargement impossible. Réessayez dans un instant.';
     } finally {
       occupe(b, false);
     }
@@ -72,7 +80,7 @@ function ligneDocument(f: Fiche, charger: Chargeur) {
         const url = adresseApercu(o);
         if (!url) {
           onglet?.close();
-          etat.textContent = 'Aperçu impossible : téléchargez le fichier.';
+          etat.textContent = 'Aperçu impossible : téléchargez le fichier.';
           return;
         }
         if (genre === 'pdf') {
@@ -99,7 +107,7 @@ function ligneDocument(f: Fiche, charger: Chargeur) {
   if (expire()) {
     telecharger.disabled = true;
     if (ouvrir) ouvrir.disabled = true;
-    etat.textContent = 'Indisponible pour l’instant : le formateur doit rouvrir Relais.';
+    etat.textContent = 'Indisponible pour l’instant : le formateur doit rouvrir Relais.';
   }
   return li;
 }
@@ -121,7 +129,7 @@ export function carteContenu(c: Contenu, options: OptionsCarte = {}) {
       : type === 'code'
         ? h('pre', { class: 'contenu__code' }, h('code', {}, c.t))
         : type === 'lien'
-          ? h('p', { class: 'contenu__corps contenu__lien' }, c.t)
+          ? h('p', { class: 'contenu__corps contenu__lien' }, ...avecCoupures(c.t))
           : h('p', { class: 'contenu__corps' }, c.t);
   const art = h(
     'article',
@@ -138,7 +146,7 @@ export function carteContenu(c: Contenu, options: OptionsCarte = {}) {
     h(
       'div',
       { class: 'contenu__actions' },
-      url && h('a', { class: 'bouton bouton--petit', href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir'),
+      url && h('a', { class: `bouton bouton--petit${options.discret ? ' bouton--doux' : ''}`, href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir'),
       type !== 'documents' && boutonCopier(() => c.t),
       ...(options.actions ?? []),
     ),

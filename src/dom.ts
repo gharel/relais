@@ -66,3 +66,15 @@ export function afficher(...enfants: Enfant[]) {
   const app = document.getElementById('app')!;
   app.replaceChildren(...(enfants.filter(Boolean) as (Node | string)[]));
 }
+
+/** Icône du jeu de symboles de la page (index.html), décorative : le bouton porte le nom. */
+export function icone(id: string, taille = 16) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', String(taille));
+  svg.setAttribute('height', String(taille));
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  return svg;
+}

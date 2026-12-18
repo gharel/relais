@@ -29,6 +29,8 @@ test('un envoi passe par les vrais relais, et par ntfy seul', async ({ browser }
   await expect(eleve.locator('.contenu').first()).toContainText('gharel.github.io/quiz', { timeout: 10_000 });
   console.log('délai d’arrivée :', Date.now() - t0, 'ms');
   console.log('apprenant :', await eleve.locator('.relais-etat summary').textContent());
+  // Spec 004 : l'apprenant est compté par ses signes de vie sur les relais MQTT.
+  await expect(page.locator('.salle-carte .presents')).toHaveText('1 appareil connecté', { timeout: 20_000 });
 
   // ntfy seul : un nouvel apprenant qui bloque tous les relais MQTT.
   const seul = await browser.newContext();

@@ -83,9 +83,9 @@ function until(end: number, now: number): string {
 /** Message affiché pendant le blocage, '' s'il n'y en a pas. */
 export function blockMessage(failures: Failures, now: number): string {
   const end = blockedUntil(failures);
-  if (end === Infinity) return 'Trop de mots de passe incorrects : l’accès est bloqué définitivement sur ce navigateur.';
+  if (end === Infinity) return 'Trop de mots de passe incorrects : l’accès est bloqué définitivement sur ce navigateur.';
   if (!failures || end <= now) return '';
-  const message = `Mot de passe incorrect : accès bloqué ${BLOCKS[failures.count - 1].label}, ${until(end, now)}.`;
+  const message = `Mot de passe incorrect : accès bloqué ${BLOCKS[failures.count - 1].label}, ${until(end, now)}.`;
   return failures.count === BLOCKS.length ? `${message} Au prochain échec, il sera bloqué définitivement.` : message;
 }
 

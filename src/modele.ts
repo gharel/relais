@@ -101,7 +101,7 @@ export const EXTENSIONS = [
 ];
 export const extension = (nom: string) => (/\.([a-z0-9]{1,5})$/i.exec(nom)?.[1] ?? '').toLowerCase();
 export const extensionPermise = (nom: string) => EXTENSIONS.includes(extension(nom));
-export const MESSAGE_TYPE_REFUSE = 'Type de fichier non accepté : PDF, Office, texte, images, ZIP ou code.';
+export const MESSAGE_TYPE_REFUSE = 'Type de fichier non accepté : PDF, Office, texte, images, ZIP ou code.';
 
 /** Nom de fichier nettoyé : sans chemin ni caractère de contrôle, 120 caractères au plus (extension gardée). */
 export function nettoyerNom(nom: string): string {
@@ -303,7 +303,7 @@ export function preparerContenu(
 ): Contenu {
   const { docs, de, maintenant = Date.now() } = options;
   const t = texte.trim();
-  if (t.length > MAX_CARACTERES) throw new Error(`Trop long : ${MAX_CARACTERES} caractères au plus.`);
+  if (t.length > MAX_CARACTERES) throw new Error(`Trop long : ${MAX_CARACTERES} caractères au plus.`);
   let contenu: Contenu;
   if (docs?.length) {
     if (docs.length > MAX_DOCS) throw new Error(`${MAX_DOCS} documents au plus par envoi.`);
@@ -316,7 +316,7 @@ export function preparerContenu(
   }
   if (de !== undefined) {
     const p = nettoyerPrenom(de);
-    if (!p) throw new Error(`Prénom : 1 à ${MAX_PRENOM} caractères.`);
+    if (!p) throw new Error(`Prénom : 1 à ${MAX_PRENOM} caractères.`);
     contenu.de = p;
   }
   return contenu;

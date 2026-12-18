@@ -1,6 +1,6 @@
 # 004 : retouches de l’interface, et apprenants connectés
 
-**Statut** : validée le 18 décembre 2026 (les quinze points de l’analyse UX et UI, « code tout »).
+**Statut** : validée le 18 décembre 2026 (les quinze points de l’analyse UX et UI, « code tout »). Codée et publiée en 1.3.0 le 18 décembre 2026.
 
 ## Besoin
 

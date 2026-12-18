@@ -36,6 +36,9 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
   let ecouteEcran = false;
   let dernierEcran: Uint8Array[] | null | undefined;
   const cleEcran = (i: number) => `relais-faux-ecran:${index}:${ecran}/${i}`;
+  /** Signes de vie : relais MQTT seulement, non conservés. */
+  const presence = sujetPublie && index < RELAIS_MQTT.length ? sujetPublie.replace(/\/etat$/, '/presence') : null;
+  let signe: string | null = null;
   const ecrireEcran = () => {
     if (!ecran || dernierEcran === undefined) return;
     for (let i = 1; i <= 8; i++) {
@@ -84,7 +87,8 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
       if (ecran && ecouteEcran && ev.data.sujet.startsWith(`${ecran}/`)) ecoute.ecran?.(depuisB64(ev.data.ecran));
       return;
     }
-    if (boite && ev.data.sujet === boite) ecoute.boite?.(ev.data.texte);
+    if (presence && ev.data.sujet === presence) ecoute.presence?.(ev.data.texte);
+    else if (boite && ev.data.sujet === boite) ecoute.boite?.(ev.data.texte);
     else if (correspond(motif, ev.data.sujet)) ecoute.recevoir(ev.data.texte, ev.data.sujet);
   };
   // Surveille les pannes simulées : un relais qui revient se comporte comme une reconnexion.
@@ -93,6 +97,7 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
     if (etat !== 'ok') {
       changer('ok');
       if (dernier) ecrire(dernier.sujet, dernier.texte);
+      if (presence && signe !== null) canalBc.postMessage({ sujet: presence, texte: signe });
       ecrireEcran();
       relireConserves();
     }
@@ -122,6 +127,11 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
       const liste = JSON.parse(localStorage.getItem(cleBoite) ?? '[]') as string[];
       localStorage.setItem(cleBoite, JSON.stringify([...liste, texte].slice(-50)));
       canalBc.postMessage({ sujet: boite, texte });
+    },
+    signaler(texte) {
+      if (!presence) return;
+      signe = texte;
+      if (!enPanne(index)) canalBc.postMessage({ sujet: presence, texte });
     },
     relire() {
       if (!enPanne(index)) relireConserves();

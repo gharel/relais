@@ -228,6 +228,14 @@ h2 {
 .bouton-icone:hover {
   background: var(--surface-2);
 }
+.bouton-icone--petit {
+  width: 36px;
+  height: 36px;
+  color: var(--texte-doux);
+}
+.bouton-icone--petit:hover {
+  color: var(--texte-fort);
+}
 .lien-outils {
   display: inline-flex;
   align-items: center;
@@ -312,6 +320,14 @@ h2 {
 }
 .bouton--doux:hover {
   background: var(--surface-2-survol);
+}
+.bouton--contour {
+  background: transparent;
+  color: var(--texte-fort);
+  box-shadow: inset 0 0 0 1.5px var(--bord-fort);
+}
+.bouton--contour:hover {
+  background: var(--surface-2);
 }
 .bouton--petit {
   min-height: 40px;
@@ -568,6 +584,8 @@ h2 {
   overflow-wrap: anywhere;
 }
 .contenu__lien {
+  /* Coupures aux « / . ? & = - _ » (éléments wbr) ; au milieu d'un mot seulement en dernier recours. */
+  overflow-wrap: break-word;
   font-weight: 700;
   color: var(--rose-texte);
   font-size: 18px;
@@ -828,11 +846,22 @@ h2 {
 .panneau-envoi .message:empty {
   display: none;
 }
+.bloc-mes-envois {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bord);
+}
+.bloc-mes-envois[hidden] {
+  display: none;
+}
+.bloc-mes-envois h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
 .mes-envois {
   list-style: none;
-  margin: 12px 0 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--bord);
+  margin: 0;
+  padding: 0;
   display: grid;
   gap: 6px;
   font-size: 14px;
@@ -843,6 +872,46 @@ h2 {
 .mes-envois li {
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 6px 0;
+}
+.mes-envois li + li {
+  border-top: 1px solid var(--bord);
+}
+.mes-envois .t,
+.mes-envois small {
+  grid-column: 1;
+}
+.mes-envois .sort {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: 3px 10px;
+  border-radius: var(--pilule);
+  background: var(--surface-2);
+  color: var(--texte-fort);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mes-envois .envoi-p .sort,
+.mes-envois .envoi-r .sort {
+  background: var(--primaire-pale);
+  color: var(--primaire-texte);
+}
+.mes-envois .envoi-a .sort {
+  background: var(--rose-pale);
+  color: var(--rose-texte);
+}
+.mes-envois .envoi-x .sort,
+.mes-envois .envoi-perdu .sort,
+.mes-envois .envoi-d .sort {
+  background: var(--surface-2);
+  color: var(--alerte);
+  white-space: normal;
+  max-width: 14em;
+  text-align: center;
 }
 .mes-envois .t {
   overflow: hidden;
@@ -853,16 +922,8 @@ h2 {
 .mes-envois small {
   color: var(--texte-doux);
 }
-.mes-envois .envoi-p b,
-.mes-envois .envoi-r b {
-  color: var(--primaire-texte);
-}
-.mes-envois .envoi-x b,
-.mes-envois .envoi-perdu b,
-.mes-envois .envoi-d b {
-  color: var(--alerte);
-}
 .mes-envois .lien-action {
+  grid-column: 1;
   justify-self: start;
   padding-left: 0;
 }
@@ -971,6 +1032,18 @@ select {
   align-items: center;
   gap: 10px;
   margin-top: 12px;
+}
+.envoi > .bouton:last-child,
+.envoi__fin {
+  margin-left: auto;
+}
+.envoi__fin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.envoi__fin .compteur {
+  margin-left: 0;
 }
 .compteur {
   margin-left: auto;
@@ -1096,7 +1169,6 @@ select {
   margin-top: 12px;
 }
 .reglage {
-  margin: 0 0 12px;
   text-align: left;
 }
 .reglage select {
@@ -1150,25 +1222,59 @@ select {
   background: #000;
   border: 1px solid var(--bord);
 }
+.ecran__image {
+  cursor: zoom-in;
+}
 .ecran-plein {
   position: fixed;
   inset: 0;
   z-index: 100;
+  background: #111;
+}
+.ecran-plein__cadre {
+  position: absolute;
+  inset: 60px 0 0;
   display: grid;
   place-items: center;
-  padding: 56px 8px 8px;
-  background: #111;
+  padding: 8px;
   overflow: auto;
 }
-.ecran-plein img {
+.ecran-plein__cadre img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+  cursor: zoom-in;
+}
+/* Taille réelle : l'image dépasse, on la fait défiler du doigt pour lire du code. */
+.ecran-plein--reel .ecran-plein__cadre {
+  place-items: start;
+}
+.ecran-plein--reel .ecran-plein__cadre img {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.ecran-plein__boutons {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+.ecran-plein__boutons .bouton {
+  background: #333;
+  color: #fff;
+}
+.ecran-plein__boutons .bouton:hover {
+  background: #444;
+}
+.ecran-plein__boutons [aria-pressed='true'],
+.ecran-plein__boutons [aria-pressed='true']:hover {
+  background: #f1f3f5;
+  color: #111;
 }
 .bloc-ecran {
-  margin: 4px 0 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--bord);
+  margin: 0;
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -1236,6 +1342,25 @@ select {
 }
 .projection .dernier b {
   color: #ff8fc2;
+}
+.projection__ecran {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 3vh !important;
+  font-size: clamp(16px, 1.8vw, 28px);
+  font-weight: 700;
+  color: #ff8fc2;
+}
+.projection__ecran[hidden] {
+  display: none;
+}
+.point-direct {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: #ff8fc2;
+  flex: none;
 }
 .projection__image img {
   display: block;
@@ -1339,5 +1464,76 @@ select {
     font-size: 0;
     gap: 0;
     margin-right: 6px;
+  }
+}
+
+/* Spec 004 : colonne « Ma salle » en sections, appareils connectés, extraits de code, envoi flottant */
+.salle-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bord);
+  display: grid;
+  gap: 8px;
+}
+.salle-section h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--texte-doux);
+  text-align: left;
+}
+.salle-section .relais-etat {
+  padding-top: 0;
+  border-top: 0;
+}
+.salle-section .aide {
+  margin: 0;
+}
+.presents {
+  margin: -4px 0 10px !important;
+  color: var(--texte-doux);
+  font-size: 14px;
+  font-weight: 600;
+}
+.envoyes .t--code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  white-space: pre;
+  line-height: 1.4;
+}
+.envoyes .actions {
+  gap: 6px;
+}
+.panneau--discret .aide {
+  margin-bottom: 8px;
+}
+.panneau--discret .relais-etat {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bord);
+}
+.envoi-flottant {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.envoi-flottant[hidden] {
+  display: none;
+}
+.envoi-flottant svg {
+  fill: currentColor;
+}
+@media (min-width: 901px) {
+  .envoi-flottant {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .page-salle {
+    padding-bottom: 96px;
   }
 }

@@ -16,6 +16,8 @@ export interface Options {
   onEnvoi?: (texte: string) => void;
   /** Apprenant : une image de l'écran partagé. */
   onEcran?: (image: Image) => void;
+  /** Formateur seulement : un signe de vie d'apprenant (texte brut, à valider). */
+  onPresence?: (texte: string) => void;
 }
 
 /** Sans image 8 s après le choix d'un relais pour l'écran : on passe au suivant. */
@@ -59,6 +61,7 @@ export class Salle {
       },
     };
     if (options.onEnvoi) ecoute.boite = options.onEnvoi;
+    if (options.onPresence) ecoute.presence = options.onPresence;
     this.canaux = ouvrirCanaux(code, ecoute);
     this.ordreEcran = RELAIS_MQTT.map((_, i) => i).sort(() => Math.random() - 0.5);
   }
@@ -142,6 +145,11 @@ export class Salle {
   deposer(texte: string) {
     const cle = Date.now() * 1000 + Math.floor(Math.random() * 1000);
     for (const c of this.canaux) c.deposer(texte, cle);
+  }
+
+  /** Apprenant : signe de vie sur tous les relais MQTT (spec 004). */
+  signaler(texte: string) {
+    for (const c of this.canaux) c.signaler(texte);
   }
 
   relire() {

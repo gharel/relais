@@ -101,7 +101,7 @@ export const LIBELLE_SORT: Record<Sort | 'envoi' | 'perdu', string> = {
   a: 'En attente de validation',
   p: 'Publié',
   x: 'Refusé',
-  d: 'Doucement : réessayez dans un instant.',
+  d: 'Doucement : réessayez dans un instant.',
   perdu: 'Non remis',
 };
 

@@ -39,6 +39,8 @@ export const boiteNtfy = (code: string) => `skazy-relais-v1-${code}-boite`;
 /** Écran partagé : un sujet par morceau d'image (`…/ecran/1` à `…/ecran/8`). */
 export const ecranMqtt = (code: string) => `${RACINE}/${code}/ecran`;
 const MORCEAUX_ECRAN = 8;
+/** Signes de vie des apprenants (spec 004), non conservés, relais MQTT seulement. */
+export const presenceMqtt = (code: string) => `${RACINE}/${code}/presence`;
 
 export interface Canal {
   readonly nom: string;
@@ -53,6 +55,8 @@ export interface Canal {
   ecouterEcran(oui: boolean): void;
   /** Dépose un envoi d'apprenant dans la boîte (non conservé sur MQTT). `cle` : numéro unique de l'envoi. */
   deposer(texte: string, cle: number): void;
+  /** Apprenant : publie un signe de vie (non conservé), et de nouveau à chaque reconnexion. Relais MQTT seulement. */
+  signaler(texte: string): void;
   /** Relit l'état conservé (retour sur l'onglet, sortie de veille). */
   relire(): void;
   fermer(): void;
@@ -65,6 +69,8 @@ export interface Ecoute {
   boite?: (texte: string) => void;
   /** Un morceau d'image de l'écran partagé. */
   ecran?: (morceau: Uint8Array) => void;
+  /** Présent seulement chez le formateur : un signe de vie d'apprenant. */
+  presence?: (texte: string) => void;
   statut: () => void;
 }
 
@@ -89,6 +95,8 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
   let delai = 1000;
   let dernier: string | null = null;
   const ecran = sujet.replace(/\/etat$/, '/ecran');
+  const presence = sujet.replace(/\/etat$/, '/presence');
+  let signe: string | null = null;
   let dernierEcran: Uint8Array[] | null = null;
   let ecouteEcran = false;
   /** Relais exclu de l'écran : d'office, ou parce qu'il a coupé la connexion juste après des images. */
@@ -130,6 +138,8 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
         client!.subscribe(sujet, { qos: 1 });
         if (boite && ecoute.boite) client!.subscribe(boite, { qos: 1 });
         if (ecouteEcran) client!.subscribe(`${ecran}/+`, { qos: 0 });
+        if (ecoute.presence && presence !== sujet) client!.subscribe(presence, { qos: 0 });
+        if (signe !== null) client!.publish(presence, signe, { qos: 0, retain: false });
         if (ecranPublie) envoyerEcran();
         // Le formateur répare le relais : son dernier état y est republié à chaque connexion.
         if (dernier !== null) client!.publish(sujet, dernier, { qos: 1, retain: true });
@@ -145,6 +155,7 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
         if (!charge.length) return;
         if (s.startsWith(`${ecran}/`)) ecoute.ecran?.(new Uint8Array(charge));
         else if (boite && s === boite) ecoute.boite?.(charge.toString());
+        else if (s === presence) ecoute.presence?.(charge.toString());
         else ecoute.recevoir(charge.toString(), s);
       });
     })
@@ -164,6 +175,10 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
     },
     deposer(texte) {
       if (boite && client?.connected) client.publish(boite, texte, { qos: 1, retain: false });
+    },
+    signaler(texte) {
+      signe = texte;
+      if (client?.connected) client.publish(presence, texte, { qos: 0, retain: false });
     },
     publierEcran(morceaux) {
       dernierEcran = morceaux;
@@ -298,6 +313,8 @@ export function canalNtfy(index: number, code: string, ecoute: Ecoute): Canal {
     // ntfy ne porte pas l'écran partagé (quota de bande passante par adresse IP).
     publierEcran() {},
     ecouterEcran() {},
+    // ntfy ne porte pas les signes de vie (quota d'envois par adresse IP).
+    signaler() {},
     deposer(texte, cle) {
       if (ferme) return;
       // Les paquets d'un envoi partent dans l'ordre ; un échec est rattrapé par le renvoi de l'apprenant.

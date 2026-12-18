@@ -8,13 +8,14 @@ Relais fait arriver un lien, un texte, un extrait de code ou des documents sur l
 
 Outil de Skazy Formation, rangé dans les **Outils généraux** de https://gharel.github.io/pro/ (couleur rose). Publication : https://gharel.github.io/relais/ (GitHub Pages).
 
-État : **1.2.0 publiée le 18 décembre 2026** (specs `docs/specs/001-relais.md`, `002-documents-et-envois.md` et `003-partage-ecran.md` codées). Espace formateur : `#formateur`. Maquettes d’origine : `maquette/index.html` (téléphone, formateur, projection), `maquette/web.html` (PC de l’apprenant), `maquette/icones.html` (icône retenue : B, l’avion en papier).
+État : **1.3.0 publiée le 18 décembre 2026** (specs `docs/specs/001-relais.md`, `002-documents-et-envois.md`, `003-partage-ecran.md` et `004-retouches-et-presence.md` codées). Espace formateur : `#formateur`. Maquettes d’origine : `maquette/index.html` (téléphone, formateur, projection), `maquette/web.html` (PC de l’apprenant), `maquette/icones.html` (icône retenue : B, l’avion en papier).
 
 ## Pile (ADR 0001)
 
 - Vite + TypeScript, sans framework. Vitest pour les unités, Playwright pour les parcours.
 - Aucun serveur à nous : transport MQTT sur WebSocket repris de Quiz (`../quiz/src/live/transport.ts`), diffusé sur **tous les relais à la fois**, plus deux serveurs ntfy publics (HTTP, port 443 ; **pas ntfy.sh**, qui refuse les envois des pages web). Liste et règles dans la spec, section « Relais réseau », et `src/reseau.ts`.
 - Écran partagé : images JPEG en morceaux de 32 Ko au plus sur les relais MQTT (sauf TBMQ), un seul relais écouté par apprenant (spec 003).
+- Appareils connectés : signe de vie de chaque apprenant toutes les 30 s sur les relais MQTT (non conservé), compté sur 90 s par le formateur (spec 004).
 - Documents : pièces jointes des deux serveurs ntfy, chiffrées dans le navigateur (ADR 0002) ; l’appareil du formateur les garde et les redépose avant les 3 h d’expiration.
 - QR code : paquet `qrcode`, comme Quiz.
 - Hébergement GitHub Pages : `/relais/4821` est servi par `404.html`, qui lit le code dans le chemin. Aucun code ne dépend de l’adresse (chemins relatifs, QR calculé depuis la page ouverte), pour passer plus tard à une adresse plus courte.
@@ -32,6 +33,7 @@ src/chiffre.ts      AES-GCM des documents, ECDH P-256 des envois réservés au f
 src/fichiers.ts     Dépôt et téléchargement des documents chiffrés sur ntfy, types autorisés, aperçu sûr
 src/ecran.ts        Écran partagé : découpage et réassemblage des images, changement d’écran, débit (logique pure)
 src/capture.ts      Capture de l’écran du formateur (getDisplayMedia, minuteur dans un Worker)
+src/presence.ts     Signes de vie des apprenants : format, validation, délais (logique pure)
 src/coffre.ts       IndexedDB : documents et paire de clés gardés par l’appareil du formateur
 src/faux-reseau.ts  Faux relais des tests (BroadcastChannel), actif seulement si window.__RELAIS_FAUX__
 src/memoire.ts      Salle de l’apprenant jusqu’à minuit, salle du formateur jusqu’à « Fermer la salle »
@@ -66,6 +68,6 @@ Avant chaque commit : `npm test`, `npm run build` et `npm run e2e`. Après un ch
 - **Sécurité** : tout contenu affiché est échappé (pas de `innerHTML` avec un contenu reçu) ; les liens ne s’ouvrent qu’en `http(s)` ; un état reçu est validé (forme, tailles) avant affichage.
 - **Tests muets** : Playwright avec `launchOptions: { args: ['--mute-audio'] }`. Relais ne joue aucun son ; s’il en joue un jour, rien quand `navigator.webdriver` est vrai.
 - **Vérifier** à 360, 390, 820, 1280 et 1920 px, en clair et en sombre : pas de défilement horizontal, axe-core sans violation.
-- **Typographie** : apostrophe ’, guillemets « », espace insécable avant `: ; ! ?` et `·`, pas de tiret cadratin.
+- **Typographie** : apostrophe ’, guillemets « », espace insécable avant `: ; ! ?` et `·`, pas de tiret cadratin. `src/typographie.test.ts` refuse une espace ordinaire avant `: ; ! ?` dans les chaînes des sources.
 - **Page Perso** : pas concernée (outil Skazy). Carte sur /pro/ : lien, « Ouvrir » et entrée de l’accès direct (faits à la 1.0.0).
 - Fins de ligne CRLF (`core.autocrlf=true`). Sous Git Bash, `sed -i` les retire : les rétablir avant de commiter.

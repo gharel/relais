@@ -5,17 +5,24 @@
  */
 import { ABANDON, DELAIS_RENVOI, LIBELLE_SORT, type Destinataire, type Envoi } from '../boite';
 import { chiffrerPour } from '../chiffre';
-import { afficher, h, heure, heureSecondes } from '../dom';
+import { afficher, h, heure, heureSecondes, icone } from '../dom';
 import type { Image } from '../ecran';
 import { preparerFichier } from '../fichiers';
 import { appareil, ecrireApprenant, ecrirePrenom, lireApprenant, lirePrenom, minuitSuivant, type EnvoiGarde, type SalleApprenant } from '../memoire';
 import { deviner, MAX_CARACTERES, MAX_PRENOM, nettoyerPrenom, nouvelId, preparerContenu, REGLAGE_DEFAUT, type Etat } from '../modele';
+import { delaisPresence, signePresence } from '../presence';
 import { Salle } from '../salle';
 import { carteContenu, compteContenus, etatRelais, resume, temoinDirect } from './communs';
 import { zoneJoindre } from './joindre';
 
 const TITRE = 'Relais · Skazy Formation';
 const MAX_ENVOIS = 20;
+/** Annonce du sort d'un envoi, quand le formateur l'a traité. */
+const ANNONCE_SORT: Partial<Record<string, string>> = {
+  p: 'Votre envoi a été publié.',
+  x: 'Votre envoi a été refusé.',
+  r: 'Votre envoi est arrivé chez le formateur.',
+};
 
 export function vueApprenant(code: string, changerDeSalle: () => void): () => void {
   // Salle gardée sur l'appareil : la même que la veille de minuit, ou une nouvelle.
@@ -30,11 +37,12 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
 
   const compte = h('span', { class: 'compte' });
   const flux = h('div', { class: 'flux', 'aria-live': 'polite' });
-  const alerte = h('p', { class: 'bandeau-alerte', role: 'status', hidden: true }, 'Connexion perdue. Relais se reconnecte tout seul ; les contenus déjà reçus restent là.');
+  const alerte = h('p', { class: 'bandeau-alerte', role: 'status', hidden: true }, 'Connexion perdue. Relais se reconnecte tout seul ; les contenus déjà reçus restent là.');
   const relais = etatRelais();
 
   // Écran du formateur (spec 003)
-  const imageEcran = h('img', { class: 'ecran__image', alt: 'Écran du formateur', hidden: true });
+  const imageEcran = h('img', { class: 'ecran__image', alt: 'Écran du formateur (toucher pour agrandir)', hidden: true });
+  imageEcran.addEventListener('click', () => agrandir());
   const attenteEcran = h('p', { class: 'aide ecran__attente' }, 'Connexion à l’écran du formateur…');
   const heureEcran = h('span', { class: 'heure' });
   let urlEcran: string | null = null;
@@ -51,15 +59,33 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     if (ev.key === 'Escape') fermerPlein();
   };
   const boutonAgrandir = h('button', { type: 'button', class: 'bouton bouton--doux bouton--petit' }, 'Agrandir');
-  boutonAgrandir.addEventListener('click', () => {
+  /** En grand : l'image ajustée à l'écran, ou à sa taille réelle (on la fait défiler pour lire du code). */
+  const agrandir = () => {
     if (!urlEcran || plein) return;
-    const fermerBouton = h('button', { type: 'button', class: 'bouton bouton--doux projection__fermer', onclick: fermerPlein }, 'Fermer');
-    plein = h('div', { class: 'ecran-plein', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Écran du formateur en grand' }, h('img', { src: urlEcran, alt: 'Écran du formateur' }), fermerBouton);
+    const fermerBouton = h('button', { type: 'button', class: 'bouton bouton--doux bouton--petit', onclick: fermerPlein }, 'Fermer');
+    const boutonTaille = h('button', { type: 'button', class: 'bouton bouton--doux bouton--petit', 'aria-pressed': 'false' }, 'Taille réelle');
+    const img = h('img', { src: urlEcran, alt: 'Écran du formateur' });
+    // Cadre défilant : atteignable au clavier (flèches) en taille réelle.
+    const cadre = h('div', { class: 'ecran-plein__cadre', tabindex: 0, role: 'region', 'aria-label': 'Image de l’écran' }, img);
+    const basculer = () => {
+      const reelle = !plein!.classList.contains('ecran-plein--reel');
+      plein!.classList.toggle('ecran-plein--reel', reelle);
+      boutonTaille.setAttribute('aria-pressed', String(reelle));
+    };
+    boutonTaille.addEventListener('click', basculer);
+    img.addEventListener('click', basculer);
+    plein = h(
+      'div',
+      { class: 'ecran-plein', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Écran du formateur en grand' },
+      cadre,
+      h('div', { class: 'ecran-plein__boutons' }, boutonTaille, fermerBouton),
+    );
     document.body.append(plein);
     document.addEventListener('keydown', clavierPlein);
     fermerBouton.focus();
     plein.requestFullscreen?.().catch(() => {});
-  });
+  };
+  boutonAgrandir.addEventListener('click', agrandir);
   const blocEcran = h(
     'section',
     { class: 'ecran-partage', hidden: true, 'aria-labelledby': 'titre-ecran' },
@@ -144,7 +170,8 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   });
   const mention = h('p', { id: 'envoi-mention', class: 'aide' });
   const boutonEnvoyer = h('button', { type: 'button', class: 'bouton' }, 'Envoyer');
-  const mesEnvois = h('ol', { class: 'mes-envois', 'aria-label': 'Mes envois' });
+  const mesEnvois = h('ol', { class: 'mes-envois', 'aria-labelledby': 'titre-mes-envois' });
+  const blocMesEnvois = h('div', { class: 'bloc-mes-envois', hidden: true }, h('h3', { id: 'titre-mes-envois' }, 'Mes envois'), mesEnvois);
   const fermes = h('p', { class: 'aide', hidden: true }, 'Le formateur n’accepte pas d’envois pour l’instant.');
   const formulaire = h(
     'div',
@@ -155,30 +182,58 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     etiquetteSaisie,
     saisie,
     joindre.pastilles,
-    h('div', { class: 'envoi' }, boutonEnvoyer, joindre.bouton),
+    h('div', { class: 'envoi' }, joindre.bouton, boutonEnvoyer),
     mention,
     message,
   );
-  const panneauEnvoi = h('section', { class: 'panneau panneau-envoi', 'aria-labelledby': 'titre-envoi' }, h('h2', { id: 'titre-envoi' }, 'Envoyer quelque chose'), fermes, formulaire, mesEnvois);
+  const panneauEnvoi = h('section', { class: 'panneau panneau-envoi', 'aria-labelledby': 'titre-envoi' }, h('h2', { id: 'titre-envoi' }, 'Envoyer quelque chose'), fermes, formulaire, blocMesEnvois);
   joindre.brancher(panneauEnvoi, saisie);
+
+  // Écran étroit : un bouton flottant mène au formulaire d'envoi, tout en bas de la page.
+  const flottant = h(
+    'button',
+    {
+      type: 'button',
+      class: 'bouton envoi-flottant',
+      hidden: true,
+      onclick: () => {
+        const doux = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        panneauEnvoi.scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'start' });
+        (blocPrenom.hidden ? saisie : champPrenom).focus({ preventScroll: true });
+      },
+    },
+    icone('i-paper-plane', 16),
+    'Envoyer quelque chose',
+  );
+  let panneauVu = false;
+  const majFlottant = () => (flottant.hidden = formulaire.hidden || panneauEnvoi.hidden || panneauVu);
+  const observateur =
+    'IntersectionObserver' in window
+      ? new IntersectionObserver((entrees) => {
+          panneauVu = entrees.some((e) => e.isIntersecting);
+          majFlottant();
+        })
+      : null;
+  observateur?.observe(panneauEnvoi);
 
   afficher(
     h(
       'div',
       { class: 'page-salle' },
+      flottant,
       h('section', { class: 'colonne' }, h('div', { class: 'titre' }, h('h1', {}, `Salle ${code}`), compte), alerte, blocEcran, flux),
       h(
         'aside',
         { class: 'colonne-cote' },
         panneauEnvoi,
         h(
-          'div',
-          { class: 'panneau' },
-          h('h2', {}, 'Pour toute la journée'),
-          h('p', {}, 'Salle mémorisée jusqu’à minuit sur cet appareil : rouvrez Relais, sans code. Laissez l’onglet ouvert, tout arrive ici, même après une mise en veille.'),
+          'section',
+          { class: 'panneau panneau--discret', 'aria-labelledby': 'titre-cette-salle' },
+          h('h2', { id: 'titre-cette-salle' }, 'Cette salle'),
+          h('p', { class: 'aide' }, 'Gardée sur cet appareil jusqu’à minuit, sans retaper le code.'),
           h('button', { type: 'button', class: 'bouton bouton--doux bouton--petit', onclick: changerDeSalle }, 'Changer de salle'),
+          relais.bloc,
         ),
-        h('div', { class: 'panneau' }, h('h2', {}, 'Relais réseau'), relais.bloc),
       ),
     ),
   );
@@ -208,20 +263,22 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
         : reglage === 'valides'
           ? 'Visible par toute personne qui a le code. Le formateur validera avant publication.'
           : 'Visible par toute personne qui a le code.';
+    majFlottant();
   };
   choixTous.addEventListener('change', majEnvoi);
   choixFormateur.addEventListener('change', majEnvoi);
 
   const rendreEnvois = () => {
     const envois = memoire.envois ?? [];
-    mesEnvois.hidden = !envois.length;
+    blocMesEnvois.hidden = !envois.length;
     mesEnvois.replaceChildren(
       ...envois.map((e) =>
         h(
           'li',
           { class: `envoi-${e.sort ?? 'envoi'}` },
           h('span', { class: 't' }, e.resume),
-          h('small', {}, `${e.pour === 'formateur' ? 'Au formateur' : 'À la salle'} · ${heure(e.h)} · `, h('b', {}, LIBELLE_SORT[e.sort ?? 'envoi'])),
+          h('small', {}, `${e.pour === 'formateur' ? 'Au formateur' : 'À la salle'} · ${heure(e.h)}`),
+          h('span', { class: 'sort' }, LIBELLE_SORT[e.sort ?? 'envoi']),
           e.sort === 'perdu' &&
             e.texte &&
             h(
@@ -252,6 +309,8 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
       const a = etat.accuses?.find((x) => x.id === e.id);
       if (a && a.s !== e.sort) {
         e.sort = a.s;
+        const annonce = ANNONCE_SORT[a.s];
+        if (annonce) message.textContent = annonce;
         // Plus besoin de renvoyer : le formateur l'a traité.
         delete e.texte;
         change = true;
@@ -415,11 +474,20 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   temoin = temoinDirect(salle, (coupe) => (alerte.hidden = !coupe));
   const minuteurRenvoi = window.setInterval(renvoyer, 2000);
 
+  // Signe de vie (spec 004) : le formateur compte les appareils connectés.
+  const signe = signePresence(appareil());
+  const signaler = () => {
+    if (!memoire.etat?.ferme) salle.signaler(signe);
+  };
+  signaler();
+  const minuteurPresence = window.setInterval(signaler, delaisPresence().periode);
+
   // Retour sur l'onglet, sortie de veille, retour du réseau : relecture complète de l'état.
   let effacement: number | undefined;
   const reveil = () => {
     if (!visible()) return;
     salle.relire();
+    signaler();
     if (nonVus.size) {
       window.clearTimeout(effacement);
       effacement = window.setTimeout(() => {
@@ -440,6 +508,8 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     removeEventListener('online', reveil);
     window.clearTimeout(effacement);
     window.clearInterval(minuteurRenvoi);
+    window.clearInterval(minuteurPresence);
+    observateur?.disconnect();
     fermerPlein();
     if (urlEcran) URL.revokeObjectURL(urlEcran);
     temoin?.arret();

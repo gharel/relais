@@ -34,8 +34,8 @@ export function tailleLisible(octets: number): string {
 
 /** Contrôle un fichier choisi : message d'erreur, ou null s'il convient. */
 export function controler(f: { name: string; size: number }): string | null {
-  if (!extensionPermise(nettoyerNom(f.name))) return `${nettoyerNom(f.name)} : ${MESSAGE_TYPE_REFUSE}`;
-  if (f.size > MAX_TAILLE_DOC) return `${nettoyerNom(f.name)} : trop lourd pour Relais (${tailleLisible(MAX_TAILLE_DOC)} au plus). Déposez-le sur un Drive et envoyez le lien.`;
+  if (!extensionPermise(nettoyerNom(f.name))) return `${nettoyerNom(f.name)} : ${MESSAGE_TYPE_REFUSE}`;
+  if (f.size > MAX_TAILLE_DOC) return `${nettoyerNom(f.name)} : trop lourd pour Relais (${tailleLisible(MAX_TAILLE_DOC)} au plus). Déposez-le sur un Drive et envoyez le lien.`;
   return null;
 }
 

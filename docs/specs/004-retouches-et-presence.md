@@ -1,0 +1,76 @@
+# 004 : retouches de l’interface, et apprenants connectés
+
+**Statut** : validée le 18 décembre 2026 (les quinze points de l’analyse UX et UI, « code tout »).
+
+## Besoin
+
+L’analyse de la 1.2.0 (captures de 360 à 1 920 px, clair et sombre) a relevé :
+
+- côté apprenant, le formulaire d’envoi est trop bas sur un téléphone ;
+- côté formateur, les envois à valider passent inaperçus ;
+- quelques défauts de typographie et de hiérarchie des boutons ;
+- aucun moyen de savoir combien d’apprenants sont là.
+
+## Corrections
+
+1. **Typographie** : espace insécable avant `: ; ! ?` dans tous les textes affichés. Un test unitaire relit les sources et refuse une espace ordinaire à cet endroit dans une chaîne.
+2. **Statut du partage d’écran** : « Écran partagé · dernière image à 10:42:05 », sans la taille.
+3. **Liens longs** : coupés après `/`, `.`, `?`, `&`, `=` ou `-`, plutôt qu’au milieu d’un mot (élément `wbr`, sans HTML reçu).
+4. **Ordre des boutons d’envoi** : « Joindre des documents » d’abord, « Envoyer » en dernier, à droite.
+5. **Type du contenu** : « Type : automatique », puis « Type : lien (automatique) » dès qu’on écrit.
+
+## Apprenant
+
+6. **Bouton flottant « Envoyer quelque chose »** en bas à droite, sur un écran étroit (une seule colonne). Il n’apparaît que si les envois sont ouverts et que le formulaire n’est pas à l’écran. Un appui fait défiler jusqu’au formulaire et place le curseur dans le champ.
+7. **« Mes envois »** : un vrai titre au-dessus de la liste, un badge de couleur pour chaque sort (en attente, publié, refusé, reçu, perdu). Un message annonce le changement : « Votre envoi a été publié. »
+8. **Écran du formateur** :
+   - toucher l’image l’agrandit, comme « Agrandir » ;
+   - en grand, un appui sur l’image bascule entre « ajusté à l’écran » et « taille réelle », que l’on fait défiler du doigt pour lire du code ;
+   - un bouton dit dans quel mode on est.
+9. **Une seule carte « Cette salle »** à la place de « Pour toute la journée » et « Relais réseau » : une ligne (« Gardée sur cet appareil jusqu’à minuit. »), « Changer de salle », et l’état des relais repliable.
+
+## Formateur
+
+10. **Ordre de la colonne principale** : Envoyer à la salle, puis **À valider**, puis Reçus, puis Contenus de la salle (sa propre carte). Le titre de l’onglet compte les envois à valider, plus les reçus non vus : « (2) Relais · Skazy Formation ».
+11. **Carte à valider** :
+    - Ouvrir et Copier en boutons discrets ;
+    - Refuser en bouton à contour ;
+    - **Publier** en vert plein, en dernier.
+12. **Contenus de la salle** :
+    - « Renvoyer en haut » et « Supprimer » deviennent des boutons icônes (flèche, corbeille), avec infobulle et nom accessible inchangé ;
+    - un extrait de code montre ses deux premières lignes.
+13. **Colonne « Ma salle »** en sections titrées : le code et le QR, puis « Partage d’écran », « Envois des apprenants » et « Réseau ». L’aperçu n’existe que pendant un partage, comme avant.
+
+## Projection
+
+14. **Pendant un partage**, la projection l’indique sous le code : « Écran partagé en direct sur les appareils ».
+
+## Apprenants connectés
+
+15. **« 12 appareils connectés »** sous le code, chez le formateur.
+
+### Fonctionnement
+
+- Chaque appareil d’apprenant dont la salle est ouverte publie un signe de vie toutes les 30 s, et dès qu’un relais se connecte : `{"ap":"<identifiant de l’appareil>"}`.
+- Le signe de vie part sur le sujet MQTT `skazy-relais/v1/<code>/presence`, non conservé, QoS 0, sur tous les relais MQTT.
+- Les serveurs ntfy ne portent pas les signes de vie, à cause de leur quota d’envois par adresse IP.
+- Le formateur compte les identifiants distincts vus depuis 90 s. C’est le nombre d’appareils, pas de personnes : un apprenant ouvert sur son téléphone et son PC compte deux fois.
+- Un téléphone en veille cesse d’être compté au bout de 90 s environ, et revient dès qu’il se réveille.
+- **Sécurité** : un signe de vie mal formé est ignoré :
+  - la charge doit faire moins de 100 octets ;
+  - l’identifiant doit être `[a-z0-9]{1,24}` ;
+  - on compte au plus 500 identifiants.
+
+## Hors périmètre
+
+- La liste des prénoms connectés : le prénom n’est donné qu’à l’envoi.
+- Un historique des présences.
+
+## Critères d’acceptation
+
+- Aucune chaîne affichée ne contient une espace ordinaire avant `: ; ! ?` (test unitaire).
+- Sur un écran de 390 px, le bouton flottant mène au formulaire ; il est absent quand les envois sont fermés, et absent à 1 280 px.
+- Chez le formateur, « À valider » vient avant « Contenus de la salle », et le titre de l’onglet compte les envois à valider.
+- Deux apprenants ouverts : le formateur lit « 2 appareils connectés ». Un apprenant fermé disparaît du compte en 90 s au plus (fait vérifié dans les tests en raccourcissant les délais).
+- Projection pendant un partage : la mention s’affiche ; elle disparaît à l’arrêt.
+- Toutes les vues de 360 à 1 920 px, en clair et en sombre : pas de défilement horizontal, aucune violation axe-core.

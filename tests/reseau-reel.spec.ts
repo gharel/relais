@@ -97,3 +97,61 @@ test('documents par les vrais serveurs ntfy, et envois d’un apprenant par la b
   await expect(eleve.getByText('Le formateur a fermé cette salle.')).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(4500);
 });
+
+test('écran partagé par les vrais relais MQTT, images découpées en morceaux de 32 Ko', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const formateur = await browser.newContext();
+  await formateur.addInitScript((e) => {
+    localStorage.setItem('relais:acces', e);
+    // Faux écran chargé (bruit) : des images de plus de 56 Ko, la limite de shiftr.io et TBMQ.
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      const c = document.createElement('canvas');
+      c.width = 1280;
+      c.height = 720;
+      const g = c.getContext('2d')!;
+      const dessiner = () => {
+        const img = g.createImageData(c.width, c.height);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = (Math.random() * 60 + 180) | 0;
+          img.data.set([v, v, v, 255], i);
+        }
+        g.putImageData(img, 0, 0);
+        g.fillStyle = '#d81b72';
+        g.font = 'bold 100px sans-serif';
+        g.fillText(`Écran ${Date.now() % 100000}`, 60, 360);
+      };
+      dessiner();
+      setInterval(dessiner, 3000);
+      return c.captureStream(5);
+    };
+  }, EMPREINTE);
+  const page = await formateur.newPage();
+  await page.goto('./#formateur');
+  await expect(page.locator('.salle-carte .gros-code')).toHaveText(/^\d{4}$/, { timeout: 20_000 });
+  const code = (await page.locator('.salle-carte .gros-code').textContent())!;
+  await expect(page.locator('.salle-carte .relais-etat summary')).toContainText(/[1-8]\srelais sur 8/, { timeout: 20_000 });
+  await page.waitForTimeout(5000);
+  const avant = await page.locator('.salle-carte .relais-etat summary').textContent();
+
+  const apprenant = await browser.newContext();
+  const eleve = await apprenant.newPage();
+  await eleve.goto(`./${code}`);
+  await expect(eleve.locator('#etat-direct')).toHaveText('En direct', { timeout: 20_000 });
+  const t0 = Date.now();
+  await page.getByRole('button', { name: 'Partager mon écran' }).click();
+  await expect(eleve.locator('.ecran__image')).toBeVisible({ timeout: 20_000 });
+  console.log('première image :', Date.now() - t0, 'ms ;', await page.locator('.bloc-ecran [role="status"]').textContent());
+  const h1 = await eleve.locator('.ecran__haut .heure').textContent();
+  await expect(eleve.locator('.ecran__haut .heure')).not.toHaveText(h1!, { timeout: 20_000 });
+  console.log('image suivante reçue ;', await page.locator('.bloc-ecran [role="status"]').textContent());
+  await page.waitForTimeout(8000);
+  console.log('relais du formateur avant / après :', avant, '/', await page.locator('.salle-carte .relais-etat summary').textContent());
+  await page.locator('.salle-carte .relais-etat summary').click();
+  console.log(await page.locator('.salle-carte .relais').innerText());
+
+  await page.getByRole('button', { name: 'Arrêter le partage' }).click();
+  await expect(eleve.getByRole('heading', { name: 'Écran du formateur' })).toBeHidden({ timeout: 10_000 });
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Fermer la salle' }).click();
+  await page.waitForTimeout(4500);
+});

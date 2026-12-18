@@ -9,9 +9,10 @@ Partager un lien, un texte, un extrait de code ou des documents avec toute la sa
 - **Sans compte, sans appli, sans serveur** : huit relais publics gratuits utilisés en même temps (six relais MQTT, comme Quiz, et deux serveurs ntfy sur le port 443).
 - **Documents** (PDF, Office, texte, images, ZIP, code ; 10 Mo au plus) : chiffrés dans le navigateur, déposés sur les deux serveurs ntfy, gardés par l’appareil du formateur.
 - **Envois des apprenants** : à la salle (après validation, ou directement) ou au formateur seul (chiffré pour lui) ; le formateur règle ce qu’il accepte.
+- **Partage d’écran** depuis l’ordinateur du formateur : une image quand l’écran change, sur le téléphone ou le PC de chaque apprenant, avec Agrandir.
 - **Projeter** : QR code géant, adresse et code en très gros.
 
-Version 1.1.0 (18 décembre 2026) : specs `docs/specs/001-relais.md` et `002-documents-et-envois.md` codées. Maquettes d’origine dans `maquette/`.
+Version 1.2.0 (18 décembre 2026) : specs `docs/specs/001-relais.md`, `002-documents-et-envois.md` et `003-partage-ecran.md` codées. Maquettes d’origine dans `maquette/`.
 
 ## Développement
 

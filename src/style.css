@@ -1109,6 +1109,81 @@ select {
   display: none;
 }
 
+/* Écran partagé */
+.ecran-partage {
+  margin-bottom: 16px;
+  padding: 14px 16px 16px;
+  border-radius: var(--rayon);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+  display: grid;
+  gap: 10px;
+}
+.ecran-partage[hidden] {
+  display: none;
+}
+.ecran__haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ecran__haut h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.ecran__haut .heure {
+  margin-left: auto;
+}
+.ecran__attente {
+  margin: 0;
+}
+.ecran__attente[hidden],
+.ecran__image[hidden] {
+  display: none;
+}
+.ecran__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #000;
+  border: 1px solid var(--bord);
+}
+.ecran-plein {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 56px 8px 8px;
+  background: #111;
+  overflow: auto;
+}
+.ecran-plein img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.bloc-ecran {
+  margin: 4px 0 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bord);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.bloc-ecran .aide {
+  margin: 0;
+}
+.apercu-ecran {
+  width: 100%;
+  max-height: 160px;
+  border-radius: 10px;
+  background: #000;
+  border: 1px solid var(--bord);
+}
+
 /* Projection plein écran */
 .projection {
   position: fixed;

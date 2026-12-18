@@ -56,6 +56,8 @@ export function boutonCopier(texte: () => string, classe = 'bouton bouton--doux 
 
 const heureFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 export const heure = (ms: number) => heureFmt.format(new Date(ms));
+const secondesFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export const heureSecondes = (ms: number) => secondesFmt.format(new Date(ms));
 
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 

@@ -6,9 +6,10 @@
 import { blockMessage, currentFailures, isUnlocked, unlock } from '../acces';
 import { adresseCourte, adresseSalle, dossier } from '../adresse';
 import { decider, Debit, SORT_DECISION, validerCorps, validerEnvoi, type Corps } from '../boite';
+import { partagePossible, PartageEcran } from '../capture';
 import { dechiffrerFichier, dechiffrerPourMoi, exporterPublique, nouvellePaire } from '../chiffre';
 import { garderFichier, garderPaire, idsFichiers, lireFichier, lirePaire, oublierFichier, oublierPaire } from '../coffre';
-import { afficher, boutonCopier, h, heure } from '../dom';
+import { afficher, boutonCopier, h, heure, heureSecondes } from '../dom';
 import { adresseApercu, apercu, AVANCE_REDEPOT, deposer, deposerEnCache, obtenir, preparerFichier, tailleLisible, telechargerChiffre, type Progres } from '../fichiers';
 import { ecrireFormateur, lireFormateur, type Recu, type SalleFormateur } from '../memoire';
 import {
@@ -454,6 +455,57 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     ...(Object.keys(LIBELLES_REGLAGE) as ReglageEnvois[]).map((r) => h('option', { value: r }, LIBELLES_REGLAGE[r])),
   );
 
+  // Partage d'écran (spec 003) : une image quand l'écran change, par les relais MQTT.
+  const blocEcran = h('div', { class: 'bloc-ecran' });
+  let partage: PartageEcran | null = null;
+  const arreterPartage = () => partage?.arreter();
+  const rendreEcran = (etatPartage = '') => {
+    if (!partagePossible()) {
+      blocEcran.replaceChildren(h('p', { class: 'aide' }, 'Partage d’écran : depuis un ordinateur.'));
+      return;
+    }
+    if (!partage) {
+      blocEcran.replaceChildren(
+        h('button', { type: 'button', class: 'bouton bouton--doux', onclick: () => void partager() }, 'Partager mon écran'),
+        h('p', { class: 'aide', role: 'status' }, etatPartage || 'Tout ce qui est partagé est visible par qui a le code. Partagez une fenêtre plutôt que l’écran entier.'),
+      );
+      return;
+    }
+    blocEcran.replaceChildren(
+      partage.video,
+      h('p', { class: 'aide', role: 'status' }, etatPartage || 'Écran partagé · en attente de la première image'),
+      h('button', { type: 'button', class: 'bouton', onclick: arreterPartage }, 'Arrêter le partage'),
+    );
+  };
+  const partager = async () => {
+    if (partage) return;
+    const p = new PartageEcran({
+      onImage: (image) => {
+        if (partage !== p) return;
+        salle.publierEcran(image);
+        const statut = blocEcran.querySelector('[role="status"]');
+        if (statut) statut.textContent = `Écran partagé · dernière image à ${heureSecondes(image.n)} (${tailleLisible(image.octets.length)})`;
+      },
+      onFin: () => {
+        if (partage !== p) return;
+        partage = null;
+        salle.publierEcran(null);
+        if (!fermee) publier(regler(mien, { ecran: undefined }));
+        rendreEcran();
+      },
+    });
+    try {
+      partage = p;
+      await p.demarrer();
+      publier(regler(mien, { ecran: Date.now() }));
+      rendreEcran();
+    } catch {
+      partage = null;
+      rendreEcran('Partage annulé ou refusé par le navigateur.');
+    }
+  };
+  rendreEcran();
+
   // Ma salle
   const relais = etatRelais();
   const projeter = () => ouvrirProjection(code, adresse, () => mien, charger);
@@ -485,6 +537,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
         h('p', { class: 'gros-code', 'aria-label': `Code ${code.split('').join(' ')}` }, code),
         h('p', { class: 'adresse' }, adresseCourte(adresse)),
         h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'bouton', onclick: projeter }, 'Projeter'), boutonCopier(() => adresse, 'bouton bouton--doux')),
+        blocEcran,
         h('div', { class: 'reglage' }, h('label', { for: 'reglage-envois', class: 'etiquette' }, 'Envois des apprenants'), choixReglage),
         relais.bloc,
         h('p', { class: 'aide' }, 'Le même code sert d’une séance à l’autre, tant que la salle n’est pas fermée.'),
@@ -495,6 +548,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
             class: 'lien-action',
             onclick: () => {
               if (!confirm(`Fermer la salle ${code} ? Les contenus sont effacés chez tous les apprenants et le code est libéré.`)) return;
+              arreterPartage();
               publier(fermer(mien));
               fermee = true;
               ecrireFormateur(null);
@@ -629,7 +683,12 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     },
     onEnvoi: (texte) => void traiterEnvoi(texte),
   });
-  // À chaque ouverture : l'état de l'appareil fait foi et répare les relais.
+  // À chaque ouverture : l'état de l'appareil fait foi et répare les relais. Un partage d'écran
+  // interrompu (page rechargée) est terminé.
+  if (mien.ecran) {
+    mien = regler(mien, { ecran: undefined });
+    salle.publierEcran(null);
+  }
   publier(mien);
   relais.maj(salle);
   temoin = temoinDirect(salle);
@@ -664,6 +723,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
     document.removeEventListener('visibilitychange', reveil);
     removeEventListener('online', reveil);
     temoin?.arret();
+    arreterPartage();
     document.title = TITRE;
     // Salle fermée : le minuteur laisse d'abord partir l'état fermé vers les relais.
     if (!fermee) salle.fermer();

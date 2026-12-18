@@ -15,12 +15,13 @@ export interface DescriptionRelais {
   detail: string;
 }
 
-export const RELAIS_MQTT = [
+/** `ecran: false` : relais qui coupe la connexion quand il reçoit des images d'écran (TBMQ, mesuré le 18 décembre 2026). */
+export const RELAIS_MQTT: { nom: string; detail: string; url: string; username?: string; password?: string; ecran?: false }[] = [
   { nom: 'EMQX', detail: 'MQTT', url: 'wss://broker.emqx.io:8084/mqtt' },
   { nom: 'HiveMQ', detail: 'MQTT', url: 'wss://broker.hivemq.com:8884/mqtt' },
   { nom: 'shiftr.io', detail: 'MQTT · 443', url: 'wss://public.cloud.shiftr.io', username: 'public', password: 'public' },
   { nom: 'Mosquitto', detail: 'MQTT', url: 'wss://test.mosquitto.org:8081/mqtt' },
-  { nom: 'TBMQ', detail: 'MQTT · 443', url: 'wss://demo.tbmq.io:443/mqtt', username: 'demo' },
+  { nom: 'TBMQ', detail: 'MQTT · 443', url: 'wss://demo.tbmq.io:443/mqtt', username: 'demo', ecran: false },
   { nom: 'ConnectMQ', detail: 'MQTT', url: 'wss://broker.connectmq.com:8084/mqtt' },
 ];
 export const RELAIS_NTFY = [
@@ -35,12 +36,21 @@ export const sujetNtfy = (code: string) => `skazy-relais-v1-${code}`;
 /** Boîte de la salle : les envois des apprenants, lus par l'appareil du formateur. */
 export const boiteMqtt = (code: string) => `${RACINE}/${code}/boite`;
 export const boiteNtfy = (code: string) => `skazy-relais-v1-${code}-boite`;
+/** Écran partagé : un sujet par morceau d'image (`…/ecran/1` à `…/ecran/8`). */
+export const ecranMqtt = (code: string) => `${RACINE}/${code}/ecran`;
+const MORCEAUX_ECRAN = 8;
 
 export interface Canal {
   readonly nom: string;
   readonly etat: EtatCanal;
+  /** Ce relais porte l'écran partagé (relais MQTT qui accepte les images). */
+  readonly porteEcran: boolean;
   /** Publie l'état (texte JSON). `periodique` : republication de routine, que ntfy ignore s'il l'a déjà. */
   publier(texte: string, version: number, periodique?: boolean): void;
+  /** Publie les morceaux de l'image d'écran partagé (conservés) ; null les efface. Relais MQTT seulement. */
+  publierEcran(morceaux: Uint8Array[] | null): void;
+  /** Écoute (ou non) l'écran partagé sur ce relais. */
+  ecouterEcran(oui: boolean): void;
   /** Dépose un envoi d'apprenant dans la boîte (non conservé sur MQTT). `cle` : numéro unique de l'envoi. */
   deposer(texte: string, cle: number): void;
   /** Relit l'état conservé (retour sur l'onglet, sortie de veille). */
@@ -53,6 +63,8 @@ export interface Ecoute {
   recevoir: (texte: string, sujet: string) => void;
   /** Présent seulement chez le formateur : un envoi reçu dans la boîte. */
   boite?: (texte: string) => void;
+  /** Un morceau d'image de l'écran partagé. */
+  ecran?: (morceau: Uint8Array) => void;
   statut: () => void;
 }
 
@@ -76,6 +88,21 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
   let ferme = false;
   let delai = 1000;
   let dernier: string | null = null;
+  const ecran = sujet.replace(/\/etat$/, '/ecran');
+  let dernierEcran: Uint8Array[] | null = null;
+  let ecouteEcran = false;
+  /** Relais exclu de l'écran : d'office, ou parce qu'il a coupé la connexion juste après des images. */
+  let ecranRefuse = relais.ecran === false;
+  let dernierEnvoiEcran = 0;
+  const envoyerEcran = () => {
+    if (!client?.connected || ecranRefuse) return;
+    dernierEnvoiEcran = Date.now();
+    if (dernierEcran === null) {
+      for (let i = 1; i <= MORCEAUX_ECRAN; i++) client.publish(`${ecran}/${i}`, '', { qos: 0, retain: true });
+    } else dernierEcran.forEach((m, i) => client!.publish(`${ecran}/${i + 1}`, m as unknown as Buffer, { qos: 0, retain: true }));
+  };
+  /** Rien à republier tant que ce canal n'a jamais publié d'écran. */
+  let ecranPublie = false;
 
   const changer = (e: EtatCanal) => {
     if (e !== etat) {
@@ -102,10 +129,13 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
         changer('ok');
         client!.subscribe(sujet, { qos: 1 });
         if (boite && ecoute.boite) client!.subscribe(boite, { qos: 1 });
+        if (ecouteEcran) client!.subscribe(`${ecran}/+`, { qos: 0 });
+        if (ecranPublie) envoyerEcran();
         // Le formateur répare le relais : son dernier état y est republié à chaque connexion.
         if (dernier !== null) client!.publish(sujet, dernier, { qos: 1, retain: true });
       });
       client.on('close', () => {
+        if (ecranPublie && Date.now() - dernierEnvoiEcran < 5000) ecranRefuse = true;
         changer('hs');
         delai = delaiSuivant(delai);
         if (client) client.options.reconnectPeriod = delai;
@@ -113,7 +143,8 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
       client.on('error', () => changer('hs'));
       client.on('message', (s, charge) => {
         if (!charge.length) return;
-        if (boite && s === boite) ecoute.boite?.(charge.toString());
+        if (s.startsWith(`${ecran}/`)) ecoute.ecran?.(new Uint8Array(charge));
+        else if (boite && s === boite) ecoute.boite?.(charge.toString());
         else ecoute.recevoir(charge.toString(), s);
       });
     })
@@ -124,12 +155,27 @@ export function canalMqtt(index: number, sujet: string, ecoute: Ecoute, boite?: 
     get etat() {
       return etat;
     },
+    get porteEcran() {
+      return !ecranRefuse;
+    },
     publier(texte) {
       dernier = texte;
       if (client?.connected) client.publish(sujet, texte, { qos: 1, retain: true });
     },
     deposer(texte) {
       if (boite && client?.connected) client.publish(boite, texte, { qos: 1, retain: false });
+    },
+    publierEcran(morceaux) {
+      dernierEcran = morceaux;
+      ecranPublie = true;
+      envoyerEcran();
+    },
+    ecouterEcran(oui) {
+      if (oui === ecouteEcran) return;
+      ecouteEcran = oui;
+      if (!client?.connected) return;
+      if (oui) client.subscribe(`${ecran}/+`, { qos: 0 });
+      else client.unsubscribe(`${ecran}/+`);
     },
     relire() {
       if (!client) return;
@@ -242,12 +288,16 @@ export function canalNtfy(index: number, code: string, ecoute: Ecoute): Canal {
     get etat() {
       return etat;
     },
+    porteEcran: false,
     publier(texte, version, periodique = false) {
       // ntfy garde au moins 12 h de messages et limite les envois : pas de republication de routine inutile.
       if (periodique && vue >= version) return;
       enAttente = { texte, version };
       void envoyer();
     },
+    // ntfy ne porte pas l'écran partagé (quota de bande passante par adresse IP).
+    publierEcran() {},
+    ecouterEcran() {},
     deposer(texte, cle) {
       if (ferme) return;
       // Les paquets d'un envoi partent dans l'ordre ; un échec est rattrapé par le renvoi de l'apprenant.

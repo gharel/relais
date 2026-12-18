@@ -5,7 +5,10 @@
  * `window.__RELAIS_PANNES__` (indices 0 à 7) simule des relais injoignables.
  */
 import type { Canal, EtatCanal, Ecoute } from './reseau';
-import { RELAIS } from './reseau';
+import { RELAIS, RELAIS_MQTT } from './reseau';
+
+const versB64 = (o: Uint8Array) => btoa(String.fromCharCode(...o));
+const depuisB64 = (b: string) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 
 declare global {
   interface Window {
@@ -28,6 +31,27 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
   const prefixe = `relais-faux:${index}:`;
   /** Boîte : les envois sont gardés (comme ntfy, 12 h) dans une liste, relue à la reconnexion. */
   const cleBoite = `relais-faux-boite:${index}:${boite}`;
+  /** Écran : relais MQTT seulement (indices 0 à 5), morceaux en base64 conservés dans localStorage. */
+  const ecran = sujetPublie && index < RELAIS_MQTT.length ? sujetPublie.replace(/\/etat$/, '/ecran') : null;
+  let ecouteEcran = false;
+  let dernierEcran: Uint8Array[] | null | undefined;
+  const cleEcran = (i: number) => `relais-faux-ecran:${index}:${ecran}/${i}`;
+  const ecrireEcran = () => {
+    if (!ecran || dernierEcran === undefined) return;
+    for (let i = 1; i <= 8; i++) {
+      const m = dernierEcran?.[i - 1];
+      if (m) localStorage.setItem(cleEcran(i), versB64(m));
+      else localStorage.removeItem(cleEcran(i));
+      if (m) canalBc.postMessage({ sujet: `${ecran}/${i}`, ecran: versB64(m) });
+    }
+  };
+  const relireEcran = () => {
+    if (!ecran || !ecouteEcran) return;
+    for (let i = 1; i <= 8; i++) {
+      const b = localStorage.getItem(cleEcran(i));
+      if (b) ecoute.ecran?.(depuisB64(b));
+    }
+  };
   const relireBoite = () => {
     if (!boite || !ecoute.boite) return;
     for (const t of JSON.parse(localStorage.getItem(cleBoite) ?? '[]') as string[]) ecoute.boite(t);
@@ -47,14 +71,19 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
       if (correspond(motif, sujet)) ecoute.recevoir(localStorage.getItem(cle)!, sujet);
     }
     relireBoite();
+    relireEcran();
   };
   const ecrire = (sujet: string, texte: string) => {
     localStorage.setItem(prefixe + sujet, texte);
     canalBc.postMessage({ sujet, texte });
   };
 
-  canalBc.onmessage = (ev: MessageEvent<{ sujet: string; texte: string }>) => {
+  canalBc.onmessage = (ev: MessageEvent<{ sujet: string; texte: string; ecran?: string }>) => {
     if (enPanne(index)) return;
+    if (ev.data.ecran !== undefined) {
+      if (ecran && ecouteEcran && ev.data.sujet.startsWith(`${ecran}/`)) ecoute.ecran?.(depuisB64(ev.data.ecran));
+      return;
+    }
     if (boite && ev.data.sujet === boite) ecoute.boite?.(ev.data.texte);
     else if (correspond(motif, ev.data.sujet)) ecoute.recevoir(ev.data.texte, ev.data.sujet);
   };
@@ -64,6 +93,7 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
     if (etat !== 'ok') {
       changer('ok');
       if (dernier) ecrire(dernier.sujet, dernier.texte);
+      ecrireEcran();
       relireConserves();
     }
   }, 200);
@@ -73,10 +103,19 @@ export function canalFaux(index: number, motif: string, ecoute: Ecoute, boite?: 
     get etat() {
       return etat;
     },
+    porteEcran: ecran !== null,
     publier(texte) {
       if (!sujetPublie) return;
       dernier = { sujet: sujetPublie, texte };
       if (!enPanne(index)) ecrire(sujetPublie, texte);
+    },
+    publierEcran(morceaux) {
+      dernierEcran = morceaux;
+      if (!enPanne(index)) ecrireEcran();
+    },
+    ecouterEcran(oui) {
+      ecouteEcran = oui;
+      if (oui && !enPanne(index) && etat === 'ok') relireEcran();
     },
     deposer(texte) {
       if (!boite || enPanne(index)) return;

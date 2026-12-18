@@ -1,6 +1,6 @@
 # 003 : partage d’écran en images
 
-**Statut** : validée le 18 décembre 2026 (option « écran en images » retenue, la vidéo fluide écartée). Version visée : 1.2.0.
+**Statut** : validée le 18 décembre 2026 (option « écran en images » retenue, la vidéo fluide écartée). Codée et publiée en 1.2.0 le 18 décembre 2026.
 
 ## Besoin
 
@@ -26,6 +26,7 @@ D’où les règles :
 
 - **Image découpée en morceaux de 32 Ko au plus** (8 morceaux, 256 Ko par image au plus), publiés sur `skazy-relais/v1/<code>/ecran/<i>`. Chaque morceau porte le numéro de l’image : l’apprenant ne montre une image que lorsqu’il en a tous les morceaux.
 - **Image de 1 600 px de large au plus**, JPEG qualité 0,7 ; si elle dépasse 256 Ko, qualité plus basse puis 1 280 px.
+- **TBMQ ne porte pas l’écran** : même en morceaux de 32 Ko, il coupe la connexion après quelques images (essai réel du 18 décembre 2026). Tout relais qui coupe la connexion dans les 5 s qui suivent des images est aussi écarté de l’écran pour la séance (il garde l’état et la boîte).
 - **Le formateur publie sur tous les relais MQTT joignables ; chaque apprenant n’écoute l’écran que sur un seul**, tiré au hasard parmi ceux qui répondent (pour répartir la charge et ne pas recevoir chaque image six fois). Si ce relais tombe, ou n’a rien donné après 8 s, l’apprenant passe au suivant.
 - **Débit** : après une image de `t` octets, attendre au moins `max(1 s, 6 × t / 250 Ko/s)` avant la suivante (environ 2,4 s pour 100 Ko). Une diapo qui ne bouge pas ne coûte rien.
 - Les serveurs ntfy ne portent pas l’écran (quota de bande passante par adresse IP).
@@ -60,7 +61,7 @@ D’où les règles :
 ## Critères d’acceptation
 
 - Une diapo qui change apparaît chez l’apprenant en moins de 3 s ; un apprenant qui arrive pendant le partage voit l’image en moins de 3 s.
-- Une image de 150 Ko passe par shiftr.io et TBMQ (morceaux ≤ 32 Ko) sans couper leur connexion.
+- Une image de 200 Ko passe par shiftr.io et ConnectMQ (morceaux ≤ 32 Ko) sans couper leur connexion ; TBMQ reste joignable pour l’état.
 - Écran immobile : aucune image envoyée.
 - Le relais écouté par l’apprenant tombe : l’image revient par un autre relais.
 - Arrêter (bouton de Relais ou du navigateur) fait disparaître le bloc chez les apprenants.

@@ -5,7 +5,8 @@
  */
 import { ABANDON, DELAIS_RENVOI, LIBELLE_SORT, type Destinataire, type Envoi } from '../boite';
 import { chiffrerPour } from '../chiffre';
-import { afficher, h, heure } from '../dom';
+import { afficher, h, heure, heureSecondes } from '../dom';
+import type { Image } from '../ecran';
 import { preparerFichier } from '../fichiers';
 import { appareil, ecrireApprenant, ecrirePrenom, lireApprenant, lirePrenom, minuitSuivant, type EnvoiGarde, type SalleApprenant } from '../memoire';
 import { deviner, MAX_CARACTERES, MAX_PRENOM, nettoyerPrenom, nouvelId, preparerContenu, REGLAGE_DEFAUT, type Etat } from '../modele';
@@ -31,6 +32,74 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   const flux = h('div', { class: 'flux', 'aria-live': 'polite' });
   const alerte = h('p', { class: 'bandeau-alerte', role: 'status', hidden: true }, 'Connexion perdue. Relais se reconnecte tout seul ; les contenus déjà reçus restent là.');
   const relais = etatRelais();
+
+  // Écran du formateur (spec 003)
+  const imageEcran = h('img', { class: 'ecran__image', alt: 'Écran du formateur', hidden: true });
+  const attenteEcran = h('p', { class: 'aide ecran__attente' }, 'Connexion à l’écran du formateur…');
+  const heureEcran = h('span', { class: 'heure' });
+  let urlEcran: string | null = null;
+  let plein: HTMLElement | null = null;
+  const fermerPlein = () => {
+    if (!plein) return;
+    document.removeEventListener('keydown', clavierPlein);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    plein.remove();
+    plein = null;
+    boutonAgrandir.focus();
+  };
+  const clavierPlein = (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') fermerPlein();
+  };
+  const boutonAgrandir = h('button', { type: 'button', class: 'bouton bouton--doux bouton--petit' }, 'Agrandir');
+  boutonAgrandir.addEventListener('click', () => {
+    if (!urlEcran || plein) return;
+    const fermerBouton = h('button', { type: 'button', class: 'bouton bouton--doux projection__fermer', onclick: fermerPlein }, 'Fermer');
+    plein = h('div', { class: 'ecran-plein', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Écran du formateur en grand' }, h('img', { src: urlEcran, alt: 'Écran du formateur' }), fermerBouton);
+    document.body.append(plein);
+    document.addEventListener('keydown', clavierPlein);
+    fermerBouton.focus();
+    plein.requestFullscreen?.().catch(() => {});
+  });
+  const blocEcran = h(
+    'section',
+    { class: 'ecran-partage', hidden: true, 'aria-labelledby': 'titre-ecran' },
+    h('div', { class: 'ecran__haut' }, h('span', { class: 'badge' }, 'En direct'), h('h2', { id: 'titre-ecran' }, 'Écran du formateur'), heureEcran, boutonAgrandir),
+    attenteEcran,
+    imageEcran,
+  );
+  const montrerImage = (image: Image) => {
+    if (blocEcran.hidden) return;
+    const url = URL.createObjectURL(new Blob([image.octets as BlobPart], { type: 'image/jpeg' }));
+    const ancienne = urlEcran;
+    urlEcran = url;
+    imageEcran.src = url;
+    imageEcran.width = image.largeur;
+    imageEcran.height = image.hauteur;
+    imageEcran.hidden = false;
+    attenteEcran.hidden = true;
+    boutonAgrandir.disabled = false;
+    heureEcran.textContent = `Image de ${heureSecondes(image.n)}`;
+    const imgPlein = plein?.querySelector('img');
+    if (imgPlein) imgPlein.src = url;
+    if (ancienne) window.setTimeout(() => URL.revokeObjectURL(ancienne), 5000);
+  };
+  const majEcran = (etat: Etat | null) => {
+    const actif = !!etat?.ecran && !etat.ferme;
+    if (actif === !blocEcran.hidden) return;
+    blocEcran.hidden = !actif;
+    if (!actif) {
+      fermerPlein();
+      imageEcran.hidden = true;
+      imageEcran.removeAttribute('src');
+      attenteEcran.hidden = false;
+      boutonAgrandir.disabled = true;
+      heureEcran.textContent = '';
+      if (urlEcran) URL.revokeObjectURL(urlEcran);
+      urlEcran = null;
+    }
+    salle.ecouterEcran(actif);
+  };
+  boutonAgrandir.disabled = true;
 
   // Envoyer : à toute la salle ou au formateur
   const message = h('p', { class: 'message', role: 'status' });
@@ -97,7 +166,7 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     h(
       'div',
       { class: 'page-salle' },
-      h('section', { class: 'colonne' }, h('div', { class: 'titre' }, h('h1', {}, `Salle ${code}`), compte), alerte, flux),
+      h('section', { class: 'colonne' }, h('div', { class: 'titre' }, h('h1', {}, `Salle ${code}`), compte), alerte, blocEcran, flux),
       h(
         'aside',
         { class: 'colonne-cote' },
@@ -282,6 +351,7 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
 
   const rendre = (etat: Etat | null, nouveaux: Set<string>) => {
     majEnvoi();
+    majEcran(etat);
     if (etat?.ferme) {
       flux.replaceChildren(
         h(
@@ -320,7 +390,10 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     majSorts(etat);
     // Un état qui ne change que les accusés ou les sources ne refait pas les cartes (téléchargement en cours, aperçu ouvert).
     const memesCartes = avant && !avant.ferme === !etat.ferme && JSON.stringify(avant.contenus.map((c) => [c.id, c.docs?.map((f) => f.src)])) === JSON.stringify(etat.contenus.map((c) => [c.id, c.docs?.map((f) => f.src)]));
-    if (memesCartes && !nouveaux.size) majEnvoi();
+    if (memesCartes && !nouveaux.size) {
+      majEnvoi();
+      majEcran(etat);
+    }
     else rendre(etat, nouveaux);
     titre();
   };
@@ -329,6 +402,7 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
   let temoin: ReturnType<typeof temoinDirect> | undefined;
   const salle: Salle = new Salle(code, {
     onEtat: recevoir,
+    onEcran: montrerImage,
     onStatut: () => {
       relais.maj(salle);
       temoin?.maj();
@@ -366,6 +440,8 @@ export function vueApprenant(code: string, changerDeSalle: () => void): () => vo
     removeEventListener('online', reveil);
     window.clearTimeout(effacement);
     window.clearInterval(minuteurRenvoi);
+    fermerPlein();
+    if (urlEcran) URL.revokeObjectURL(urlEcran);
     temoin?.arret();
     salle.fermer();
     document.title = TITRE;

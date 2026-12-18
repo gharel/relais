@@ -76,6 +76,8 @@ export interface Etat {
   cle?: ClePublique;
   /** Envois des apprenants traités, du plus récent au plus ancien. */
   accuses?: Accuse[];
+  /** Partage d'écran en cours : heure de début (ms). */
+  ecran?: number;
 }
 
 export const MAX_CONTENUS = 30;
@@ -249,6 +251,10 @@ export function valider(x: unknown, codeAttendu?: string, maintenant = Date.now(
     if (typeof cx !== 'string' || typeof cy !== 'string' || cx.length !== 43 || cy.length !== 43 || !B64URL.test(cx) || !B64URL.test(cy)) return null;
     etat.cle = { x: cx, y: cy };
   }
+  if (e.ecran !== undefined) {
+    if (!Number.isSafeInteger(e.ecran) || (e.ecran as number) <= 0) return null;
+    etat.ecran = e.ecran;
+  }
   if (e.accuses !== undefined) {
     if (!Array.isArray(e.accuses) || e.accuses.length > MAX_ACCUSES) return null;
     const accuses: Accuse[] = [];
@@ -268,8 +274,8 @@ export const estActive = (etat: Etat | null, maintenant = Date.now()) => !!etat 
 /** Même contenu (indépendamment de la version et de l'heure de publication). */
 export const memeContenu = (a: Etat, b: Etat) =>
   !!a.ferme === !!b.ferme &&
-  JSON.stringify([a.contenus, a.envois ?? null, a.cle ?? null, a.accuses ?? []]) ===
-    JSON.stringify([b.contenus, b.envois ?? null, b.cle ?? null, b.accuses ?? []]);
+  JSON.stringify([a.contenus, a.envois ?? null, a.cle ?? null, a.accuses ?? [], a.ecran ?? null]) ===
+    JSON.stringify([b.contenus, b.envois ?? null, b.cle ?? null, b.accuses ?? [], b.ecran ?? null]);
 
 /** Ramène l'état dans les limites : 30 contenus et 32 Ko au plus, en retirant les plus anciens. */
 function borner(etat: Etat): { etat: Etat; retires: number } {
@@ -326,7 +332,7 @@ export function ajouter(etat: Etat, texte: string, type: TypeContenu = deviner(t
 }
 
 /** Change une partie de l'état autre que les contenus (réglage, clé, accusés) : nouvelle version. */
-export function regler(etat: Etat, changement: Partial<Pick<Etat, 'envois' | 'cle' | 'accuses'>>, maintenant = Date.now()): Etat {
+export function regler(etat: Etat, changement: Partial<Pick<Etat, 'envois' | 'cle' | 'accuses' | 'ecran'>>, maintenant = Date.now()): Etat {
   return { ...etat, ...changement, version: versionSuivante(etat.version, maintenant), ts: maintenant };
 }
 
@@ -373,6 +379,7 @@ export const fermer = (etat: Etat, maintenant = Date.now()): Etat => ({
   ...etat,
   contenus: [],
   accuses: undefined,
+  ecran: undefined,
   ferme: true,
   version: versionSuivante(etat.version, maintenant),
   ts: maintenant,

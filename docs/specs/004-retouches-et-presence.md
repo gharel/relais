@@ -101,3 +101,17 @@ Les colonnes latérales faisaient environ 1 000 px de haut, pour 700 px visibles
 - **Ma salle** : le partage d’écran est aligné à gauche comme les autres sections ; « Fermer la salle » est aligné sur le bord ; le choix des envois ne dépasse pas 420 px.
 - **Contenus de la salle** : chaque ligne garde l’heure et la corbeille à droite, sans retour à la ligne sur téléphone.
 - **Apprenant** : l’état des relais tient sur une ligne dans la colonne.
+
+## Révision 1.4.0 : déconnexion du formateur
+
+Sur un ordinateur partagé (salle de formation, poste prêté), le formateur doit pouvoir rendre l’espace formateur à nouveau protégé par le mot de passe.
+
+- **Où** : « Se déconnecter », en pied de la carte « Ma salle », à côté de « Fermer la salle ».
+- **Effet**, sans confirmation (rien n’est perdu) :
+  - l’accès mémorisé sur ce navigateur est effacé, celui de Relais et celui de Quiz, qui vaut aussi ici : sinon l’accès reviendrait au rechargement ;
+  - le partage d’écran s’arrête et la console se coupe des relais ;
+  - l’écran revient au mot de passe, avec l’annonce « Vous êtes déconnecté. La salle NNNN reste ouverte : les apprenants gardent ses contenus. Sur ce navigateur, Quiz redemandera aussi le mot de passe. »
+- **La salle n’est pas fermée** : même code, mêmes contenus. Le bon mot de passe rouvre la même salle sur ce navigateur.
+- **Autres onglets** ouverts sur l’espace formateur dans ce navigateur : ils restent ouverts jusqu’à leur rechargement (pas de synchronisation entre onglets).
+
+Critères d’acceptation : après « Se déconnecter », le formulaire du mot de passe s’affiche avec l’annonce, et le reste après rechargement ; `relais:acces` et `skq.acces` sont effacés ; un apprenant connecté voit toujours les contenus.

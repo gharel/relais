@@ -104,6 +104,8 @@ Les colonnes latérales faisaient environ 1 000 px de haut, pour 700 px visibles
 
 ## Révision 1.4.0 : déconnexion du formateur
 
+Codée et publiée en 1.4.0.
+
 Sur un ordinateur partagé (salle de formation, poste prêté), le formateur doit pouvoir rendre l’espace formateur à nouveau protégé par le mot de passe.
 
 - **Où** : « Se déconnecter », en pied de la carte « Ma salle », à côté de « Fermer la salle ».

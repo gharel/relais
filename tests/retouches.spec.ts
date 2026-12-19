@@ -256,3 +256,17 @@ test('envoi du formateur : « Joindre » et le type sur une ligne, même sur té
   const aide = (await page.locator('#saisie-aide').boundingBox())!;
   expect(panneau.y + panneau.height - (aide.y + aide.height)).toBeLessThan(24);
 });
+
+test('formateur : « Se déconnecter » redemande le mot de passe, la salle reste ouverte', async ({ context, page }) => {
+  await preparer(context);
+  await context.addInitScript((e) => localStorage.setItem('skq.acces', e), EMPREINTE);
+  const code = await ouvrirFormateur(page);
+  await envoyer(page, 'Reste visible');
+  const lea = await apprenant(context, code, 'lea1');
+  await expect(lea.getByText('Reste visible')).toBeVisible();
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByRole('heading', { name: 'Espace formateur' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(`La salle ${code} reste ouverte`);
+  expect(await page.evaluate(() => [localStorage.getItem('relais:acces'), localStorage.getItem('skq.acces')])).toEqual([null, null]);
+  await expect(lea.getByText('Reste visible')).toBeVisible();
+});

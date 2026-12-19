@@ -3,7 +3,7 @@
  * l'envoi, la liste des contenus, la projection, et l'état des relais. L'appareil du formateur
  * fait foi : il republie l'état à chaque ouverture et toutes les 5 minutes.
  */
-import { blockMessage, currentFailures, isUnlocked, unlock } from '../acces';
+import { blockMessage, currentFailures, isUnlocked, lock, unlock } from '../acces';
 import { adresseCourte, adresseSalle, dossier } from '../adresse';
 import { decider, Debit, SORT_DECISION, validerCorps, validerEnvoi, type Corps } from '../boite';
 import { partagePossible, PartageEcran } from '../capture';
@@ -66,7 +66,7 @@ export function vueFormateur(): () => void {
 
   const ouvrirConsole = async () => {
     const gardee = lireFormateur();
-    if (gardee) return lancer(() => consoleFormateur(gardee, recommencer));
+    if (gardee) return lancer(() => consoleFormateur(gardee, recommencer, deconnecter));
     afficher(
       h(
         'section',
@@ -80,9 +80,20 @@ export function vueFormateur(): () => void {
     const code = tirerCode(pris);
     const salle: SalleFormateur = { code, etat: etatVide(code) };
     ecrireFormateur(salle);
-    lancer(() => consoleFormateur(salle, recommencer));
+    lancer(() => consoleFormateur(salle, recommencer, deconnecter));
   };
   const recommencer = () => void ouvrirConsole();
+  /** Déconnexion : l'accès est effacé, la console se coupe, la salle reste ouverte. */
+  const deconnecter = (code: string) => {
+    lock();
+    lancer(() => {
+      formulaireMotDePasse(
+        () => void ouvrirConsole(),
+        `Vous êtes déconnecté. La salle ${code} reste ouverte : les apprenants gardent ses contenus. Sur ce navigateur, Quiz redemandera aussi le mot de passe.`,
+      );
+      return () => {};
+    });
+  };
 
   if (isUnlocked()) void ouvrirConsole();
   else formulaireMotDePasse(() => void ouvrirConsole());
@@ -93,7 +104,7 @@ export function vueFormateur(): () => void {
   };
 }
 
-function formulaireMotDePasse(ouvert: () => void) {
+function formulaireMotDePasse(ouvert: () => void, annonce = '') {
   const champ = h('input', { id: 'mdp', type: 'password', autocomplete: 'current-password', required: true, 'aria-describedby': 'mdp-erreur' });
   const erreur = h('p', { id: 'mdp-erreur', class: 'erreur', role: 'alert' }, blockMessage(currentFailures(), Date.now()));
   const bouton = h('button', { type: 'submit', class: 'bouton' }, 'Entrer');
@@ -103,6 +114,7 @@ function formulaireMotDePasse(ouvert: () => void) {
       { class: 'accueil' },
       h('img', { src: './favicon.svg', width: 72, height: 72, alt: '' }),
       h('h1', {}, 'Espace formateur'),
+      annonce ? h('p', { class: 'annonce-deconnexion', role: 'status' }, annonce) : null,
       h('p', {}, 'Le mot de passe de l’animateur, le même que pour Quiz et Mini-jeux.'),
       h(
         'form',
@@ -129,7 +141,7 @@ function formulaireMotDePasse(ouvert: () => void) {
   champ.focus({ preventScroll: true });
 }
 
-function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () => void {
+function consoleFormateur(memoire: SalleFormateur, recommencer: () => void, deconnecter: (code: string) => void): () => void {
   const { code } = memoire;
   let mien: Etat = rafraichir(memoire.etat);
   let recus: Recu[] = memoire.recus ?? [];
@@ -565,34 +577,39 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
           { class: 'salle-carte__pied' },
           relais.bloc,
           h(
-            'button',
-            {
-              type: 'button',
-              class: 'lien-action',
-              onclick: () => {
-                if (!confirm(`Fermer la salle ${code} ? Les contenus sont effacés chez tous les apprenants et le code est libéré.`)) return;
-                arreterPartage();
-                publier(fermer(mien));
-                fermee = true;
-                ecrireFormateur(null);
-                recus = [];
-                attente = [];
-                void oublierPaire(code);
-                void nettoyerCoffre();
-                window.setTimeout(() => salle.fermer(), 4000);
-                document.title = TITRE;
-                afficher(
-                  h(
-                    'section',
-                    { class: 'accueil' },
-                    h('h1', {}, 'Salle fermée'),
-                    h('p', {}, `La salle ${code} est fermée et son code libéré.`),
-                    h('button', { type: 'button', class: 'bouton', onclick: recommencer }, 'Ouvrir une nouvelle salle'),
-                  ),
-                );
+            'div',
+            { class: 'salle-carte__liens' },
+            h('button', { type: 'button', class: 'lien-action', onclick: () => deconnecter(code) }, 'Se déconnecter'),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'lien-action',
+                onclick: () => {
+                  if (!confirm(`Fermer la salle ${code} ? Les contenus sont effacés chez tous les apprenants et le code est libéré.`)) return;
+                  arreterPartage();
+                  publier(fermer(mien));
+                  fermee = true;
+                  ecrireFormateur(null);
+                  recus = [];
+                  attente = [];
+                  void oublierPaire(code);
+                  void nettoyerCoffre();
+                  window.setTimeout(() => salle.fermer(), 4000);
+                  document.title = TITRE;
+                  afficher(
+                    h(
+                      'section',
+                      { class: 'accueil' },
+                      h('h1', {}, 'Salle fermée'),
+                      h('p', {}, `La salle ${code} est fermée et son code libéré.`),
+                      h('button', { type: 'button', class: 'bouton', onclick: recommencer }, 'Ouvrir une nouvelle salle'),
+                    ),
+                  );
+                },
               },
-            },
-            'Fermer la salle',
+              'Fermer la salle',
+            ),
           ),
         ),
       ),

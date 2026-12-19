@@ -11,9 +11,10 @@ Partager un lien, un texte, un extrait de code ou des documents avec toute la sa
 - **Envois des apprenants** : à la salle (après validation, ou directement) ou au formateur seul (chiffré pour lui) ; le formateur règle ce qu’il accepte.
 - **Partage d’écran** depuis l’ordinateur du formateur : une image quand l’écran change, sur le téléphone ou le PC de chaque apprenant, avec Agrandir.
 - **Appareils connectés** : le formateur voit combien d’appareils d’apprenants ont la salle ouverte.
+- **Se déconnecter** : sur un ordinateur partagé, le formateur referme son espace derrière le mot de passe ; la salle reste ouverte.
 - **Projeter** : QR code géant, adresse et code en très gros.
 
-Version 1.3.3 (19 décembre 2026) : specs `docs/specs/001-relais.md`, `002-documents-et-envois.md`, `003-partage-ecran.md` et `004-retouches-et-presence.md` codées. Maquettes d’origine dans `maquette/`.
+Version 1.4.0 (19 décembre 2026) : specs `docs/specs/001-relais.md`, `002-documents-et-envois.md`, `003-partage-ecran.md` et `004-retouches-et-presence.md` codées. Maquettes d’origine dans `maquette/`.
 
 ## Développement
 

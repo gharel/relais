@@ -130,9 +130,11 @@ export async function unlock(password: string): Promise<boolean> {
   return true;
 }
 
+/** Efface l'accès de ce navigateur, celui de Relais et celui de Quiz (sinon il reviendrait au rechargement). */
 export function lock() {
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(KEY_QUIZ);
   } catch {
     /* rien à effacer */
   }

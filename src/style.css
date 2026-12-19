@@ -942,7 +942,7 @@ h2 {
 }
 .points {
   display: inline-flex;
-  gap: 5px;
+  gap: 4px;
 }
 .points i,
 .relais li i {
@@ -1018,12 +1018,29 @@ textarea:focus {
   border-color: var(--primaire);
   box-shadow: 0 0 0 3px var(--primaire-pale);
 }
+/* Sélecteurs : flèche dessinée, même hauteur et mêmes marges que les boutons pilules. */
 select {
+  -webkit-appearance: none;
+  appearance: none;
   min-height: 44px;
   max-width: 100%;
-  padding: 8px 12px;
+  padding: 8px 44px 8px 18px;
   border: 1px solid var(--bord-fort);
   border-radius: var(--pilule);
+  background-color: var(--surface);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 24px) 52%, calc(100% - 18px) 52%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  color: var(--texte-fort);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select:hover {
+  border-color: var(--texte-doux);
+}
+select option {
   background: var(--surface);
   color: var(--texte-fort);
 }
@@ -1082,8 +1099,8 @@ select {
 }
 .envoyes li {
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 4px 10px;
   padding: 8px 12px;
@@ -1097,7 +1114,6 @@ select {
   font-size: 15px;
 }
 .envoyes .t {
-  flex: 1 1 160px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1280,8 +1296,9 @@ select {
 .bloc-ecran {
   margin: 0;
   display: grid;
-  justify-items: center;
+  justify-items: start;
   gap: 8px;
+  text-align: left;
 }
 .bloc-ecran .aide {
   margin: 0;
@@ -1616,4 +1633,33 @@ select {
 .bloc-mes-envois > .lien-action {
   margin-top: 4px;
   padding-left: 0;
+}
+
+/* 1.3.3 : alignements. Fermer la salle aligné sur le bord, pas de vide sous l'envoi du formateur. */
+.salle-carte__pied > .lien-action {
+  padding-left: 0;
+  padding-right: 0;
+}
+.panneau-formateur .message:empty {
+  display: none;
+}
+.panneau-formateur .aide {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.envoi select {
+  flex: 0 1 auto;
+}
+@media (max-width: 600px) {
+  .envoi select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .envoi__fin {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+.reglage select {
+  max-width: 420px;
 }

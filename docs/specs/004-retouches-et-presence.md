@@ -90,3 +90,14 @@ Les colonnes latérales faisaient environ 1 000 px de haut, pour 700 px visibles
   - « Joindre » et « Envoyer » côte à côte ;
   - « Mes envois » montre les trois derniers, les autres avec « Voir les N autres ».
 - **Sur ordinateur**, une colonne plus haute que la fenêtre défile seule, sans attendre la fin de la page.
+
+## Révision 1.3.3 : sélecteurs et alignements
+
+- **Sélecteurs** (type du contenu, envois des apprenants) : flèche dessinée, mêmes marges à gauche et à droite que les boutons pilules, texte qui ne touche plus la flèche.
+- **Envoi du formateur** :
+  - le bouton devient « Joindre », comme chez l’apprenant ;
+  - « Joindre » et le type restent sur une ligne, même à 360 px (le type se rétrécit) ; le compteur et « Envoyer » forment la ligne suivante ;
+  - plus de vide sous l’aide quand il n’y a pas de message.
+- **Ma salle** : le partage d’écran est aligné à gauche comme les autres sections ; « Fermer la salle » est aligné sur le bord ; le choix des envois ne dépasse pas 420 px.
+- **Contenus de la salle** : chaque ligne garde l’heure et la corbeille à droite, sans retour à la ligne sur téléphone.
+- **Apprenant** : l’état des relais tient sur une ligne dans la colonne.

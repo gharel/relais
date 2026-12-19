@@ -1,7 +1,7 @@
 {
   "name": "skazy-relais",
   "private": true,
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Relais : partager liens, textes et documents avec la salle en formation - Skazy Formation",
   "type": "module",
   "scripts": {

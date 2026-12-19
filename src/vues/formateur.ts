@@ -195,7 +195,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
   const compteur = h('span', { class: 'compteur', 'aria-live': 'polite' });
   const message = h('p', { class: 'message', role: 'status' });
   const boutonEnvoyer = h('button', { type: 'button', class: 'bouton' }, 'Envoyer');
-  const joindre = zoneJoindre('joindre', (m) => (message.textContent = m), () => majSaisie());
+  const joindre = zoneJoindre('joindre', (m) => (message.textContent = m), () => majSaisie(), 'Joindre');
   const majSaisie = () => {
     const t = saisie.value.trim();
     const docs = joindre.fichiers().length;
@@ -528,7 +528,7 @@ function consoleFormateur(memoire: SalleFormateur, recommencer: () => void): () 
   const projeter = () => ouvrirProjection(code, adresse, () => mien, charger);
   const panneauEnvoi = h(
     'section',
-    { class: 'panneau' },
+    { class: 'panneau panneau-formateur' },
     h('h1', {}, 'Envoyer à la salle'),
     etiquetteSaisie,
     saisie,

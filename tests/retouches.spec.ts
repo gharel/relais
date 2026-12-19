@@ -240,3 +240,19 @@ test('colonnes latérales : tiennent dans la fenêtre, « Mes envois » limité 
   await lea.getByRole('button', { name: 'Voir moins' }).click();
   await expect(lea.locator('.mes-envois li')).toHaveCount(3);
 });
+
+test('envoi du formateur : « Joindre » et le type sur une ligne, même sur téléphone, sans vide dessous', async ({ context, page }) => {
+  await preparer(context);
+  await ouvrirFormateur(page);
+  for (const largeur of [360, 390, 820, 1280]) {
+    await page.setViewportSize({ width: largeur, height: 800 });
+    const joindre = (await page.locator('.panneau-formateur .envoi > :first-child').boundingBox())!;
+    const type = (await page.locator('#type').boundingBox())!;
+    expect(Math.abs(joindre.y + joindre.height / 2 - (type.y + type.height / 2)), `largeur ${largeur}`).toBeLessThan(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  // Message vide : la carte se termine sous l'aide.
+  const panneau = (await page.locator('.panneau-formateur').boundingBox())!;
+  const aide = (await page.locator('#saisie-aide').boundingBox())!;
+  expect(panneau.y + panneau.height - (aide.y + aide.height)).toBeLessThan(24);
+});
